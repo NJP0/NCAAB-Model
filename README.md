@@ -33,9 +33,16 @@ If newer commits on `main` conflict with a run's output, the run fails with a re
   spreads, over and under) shows its model probability, break-even probability, edge and EV
   per $1. Bets at or above your edge threshold are highlighted. Filter by games with odds,
   value bets only, or **conference**, and sort by tip-off, biggest edge or best matchup.
-  During games the page polls ESPN for live scores and shows a live win chance.
-- **Results:** straight-up, against-the-spread and over/under records, profit from value bets
-  in each market, a cumulative profit chart and recent games. **Against the closing line**
+  **Live scores:** the page polls ESPN every 20 seconds while games are on. Each card's big
+  numbers become the live (then final) score with the projection underneath, plus the clock, a
+  LIVE tag and a live win chance. Games in progress sort to the top, and **Show: Live now**
+  lists only those. Each card shows the **model's ML pick** (the side it favors, at the posted
+  price) and whether that team is up or down; a bar above the cards keeps today's running
+  units from 1 unit on every ML pick, settling as games go final.
+- **Results:** straight-up, against-the-spread and over/under records; **units up or down from
+  taking the model's ML pick in every game** (1 unit each: total, last 7 days, and split into
+  favorites and underdogs); profit from value bets in each market; a cumulative profit chart
+  with all four lines; and recent games. **Against the closing line**
   compares the model's log loss with DraftKings' no-vig closing line in each market, and how
   many points the line moved in our favor after a value bet.
 - **Rankings:** every Division I team's adjusted offense, defense, net rating and tempo, with

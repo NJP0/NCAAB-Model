@@ -10,7 +10,7 @@
   color-scheme: light;
   --bg: #f6f6f4; --surface-1: #ffffff; --surface-2: #f0f0ed; --border: #e2e2de;
   --text-primary: #191919; --text-secondary: #666666; --text-muted: #8a8a85;
-  --accent: #257de0; --series-1: #257de0; --series-2: #f47230; --series-3: #1baf7a;
+  --accent: #257de0; --series-1: #257de0; --series-2: #f47230; --series-3: #1baf7a; --series-4: #8d4fd6;
   --good: #006c10; --good-bg: #e3f4e6; --bad: #b42324; --bad-bg: #fbe7e7;
   --value-bg: #eaf3fd; --grid: #ececea;
 }
@@ -19,7 +19,7 @@
     color-scheme: dark;
     --bg: #111111; --surface-1: #191919; --surface-2: #222222; --border: #2e2e2e;
     --text-primary: #efefef; --text-secondary: #9c9c9c; --text-muted: #777;
-    --accent: #338ced; --series-1: #338ced; --series-2: #e76624; --series-3: #2fc48d;
+    --accent: #338ced; --series-1: #338ced; --series-2: #e76624; --series-3: #2fc48d; --series-4: #a874e8;
     --good: #3fcf57; --good-bg: #16301b; --bad: #f07a7b; --bad-bg: #3a1c1c;
     --value-bg: #15273d; --grid: #2a2a2a;
   }
@@ -65,6 +65,14 @@ main { max-width: 1100px; margin: 0 auto; padding: 16px; }
 .prob-bar span { border-radius: 999px; }
 .prob-labels { display: flex; justify-content: space-between; font-size: 13px; margin-top: 4px; }
 .prob-labels b { font-variant-numeric: tabular-nums; }
+.pts b.live { color: var(--bad); font-size: 24px; }
+.pts b.final { font-size: 24px; }
+.pts b.lose { color: var(--text-muted); font-weight: 500; }
+.clock { color: var(--bad); font-weight: 600; }
+.tally { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px;
+  margin: 0 0 14px; display: flex; gap: 6px 18px; flex-wrap: wrap; align-items: baseline; font-size: 13px; color: var(--text-secondary); }
+.tally b { font-size: 18px; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.tally .pos b, .tally b.pos { color: var(--good); } .tally b.neg { color: var(--bad); }
 .live-line { text-align: center; font-size: 13px; margin: 4px 0 2px; color: var(--bad); }
 .likely { text-align: center; color: var(--text-secondary); font-size: 12px; margin-bottom: 8px; }
 table { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -214,7 +222,7 @@ function renderToday() {
   if (!TODAY.games.length) { root.append(h('div', { class: 'empty' }, 'No Division I games today.')); return; }
 
   const fsel = h('select', { onchange: e => { filter = e.target.value; store.set('filter', filter); renderToday(); } },
-    [['odds', 'Games with odds'], ['value', 'Value bets only'], ['all', 'All games']].map(([v, t]) => {
+    [['odds', 'Games with odds'], ['value', 'Value bets only'], ['live', 'Live now'], ['all', 'All games']].map(([v, t]) => {
       const o = h('option', { value: v }, t); if (v === filter) o.selected = true; return o; }));
   const ssel = h('select', { onchange: e => { sortBy = e.target.value; store.set('sortBy', sortBy); renderToday(); } },
     [['time', 'Tip-off time'], ['edge', 'Biggest edge'], ['rank', 'Best matchup']].map(([v, t]) => {
@@ -226,16 +234,20 @@ function renderToday() {
     confNames.map(c => { const o = h('option', { value: c }, c); if (c === todayConf) o.selected = true; return o; }));
   root.append(h('div', { class: 'filters' }, h('label', { class: 'ctl' }, 'Show', fsel), h('label', { class: 'ctl' }, 'Conference', csel),
     h('label', { class: 'ctl' }, 'Sort by', ssel)));
+  root.append(h('div', { class: 'tally', id: 'ml-tally' }));
+  drawTally();
 
   CARDS.length = 0;
   let games = TODAY.games.map(g => ({ g, b: gameBets(g) }));
   if (filter === 'odds') games = games.filter(x => x.g.odds);
   if (filter === 'value') games = games.filter(x => x.b.best >= edgeMin);
+  if (filter === 'live') games = games.filter(x => gameState(x.g) === 'in');
   if (todayConf) games = games.filter(x => x.g.home.conf === todayConf || x.g.away.conf === todayConf);
   const key = { time: x => x.g.start_utc, edge: x => -(x.b.best ?? -1),
                 rank: x => (x.g.home.rank ?? 400) + (x.g.away.rank ?? 400) };
-  games.sort((a, b) => { const ka = key[sortBy](a), kb = key[sortBy](b); return ka < kb ? -1 : ka > kb ? 1 : a.g.start_utc.localeCompare(b.g.start_utc); });
-  if (!games.length) { root.append(h('div', { class: 'empty' }, filter === 'value' ? 'No value bets at this edge.' : 'No games with odds yet. Choose "All games" to see every projection.')); return; }
+  const phase = x => ({ in: 0, pre: 1, post: 2 })[gameState(x.g)] ?? 1;
+  games.sort((a, b) => { if (phase(a) !== phase(b)) return phase(a) - phase(b); const ka = key[sortBy](a), kb = key[sortBy](b); return ka < kb ? -1 : ka > kb ? 1 : a.g.start_utc.localeCompare(b.g.start_utc); });
+  if (!games.length) { root.append(h('div', { class: 'empty' }, filter === 'value' ? 'No value bets at this edge.' : filter === 'live' ? 'No games in progress right now.' : 'No games with odds yet. Choose "All games" to see every projection.')); return; }
   const grid = h('div', { class: 'grid' });
   for (const { g } of games) grid.append(gameCard(g));
   root.append(grid);
@@ -260,6 +272,48 @@ function gameBets(g) {
   }
   const edges = bets.filter(b => b.edge != null).map(b => b.edge);
   return { P, bets, best: edges.length ? Math.max(...edges) : null };
+}
+
+// Current state and score of a game: the browser's live poll first, then what the page was built with
+function gameState(g) { const L = LIVE[g.id]; return L ? L.state : g.state; }
+function gameScore(g) {
+  const L = LIVE[g.id];
+  if (L) return { state: L.state, hs: L.hs, as: L.as, period: L.period, detail: L.detail };
+  return { state: g.state, hs: g.home_score, as: g.away_score, period: null, detail: g.status };
+}
+
+// The model's moneyline pick: the side it gives the better chance to win, 1 unit at the posted price
+function mlPick(g) {
+  const o = g.odds || {}, P = gameBets(g).P;
+  const home = P.homeWin >= 0.5, odds = home ? o.home_ml : o.away_ml;
+  if (odds == null) return null;
+  return { home, odds, team: home ? g.home.short : g.away.short, prob: home ? P.homeWin : P.awayWin };
+}
+
+function drawTally() {
+  const el = document.getElementById('ml-tally');
+  if (!el || !TODAY) return;
+  let w = 0, l = 0, u = 0, live = 0, pend = 0, risk = 0, n = 0;
+  for (const g of TODAY.games) {
+    const pk = mlPick(g); if (!pk) continue;
+    n++;
+    const sc = gameScore(g);
+    if (sc.state === 'post' && sc.hs != null && sc.hs !== sc.as) {
+      const won = (sc.hs > sc.as) === pk.home;
+      if (won) { w++; u += payout(pk.odds); } else { l++; u -= 1; }
+    } else if (sc.state === 'in') live++;
+    else pend++;
+    if (sc.state !== 'post') risk++;
+  }
+  if (!n) { el.style.display = 'none'; return; }
+  el.style.display = '';
+  el.replaceChildren(
+    h('span', {}, 'Model ML picks today (1u each): '),
+    h('span', {}, h('b', { class: u > 0 ? 'pos' : u < 0 ? 'neg' : '' }, (w + l ? signed(u) : '0.00') + 'u')),
+    h('span', {}, h('b', {}, `${w}–${l}`), ' record'),
+    live ? h('span', {}, h('b', {}, live), ' live') : null,
+    pend ? h('span', {}, h('b', {}, pend), ' not started') : null,
+    h('span', { class: 'meta', style: 'margin:0' }, `${n} games with a moneyline · settles as games go final`));
 }
 
 // ------------------------------------------------------------ live scores (ESPN, polled from the browser)
@@ -288,24 +342,43 @@ async function pollLive() {
   try {
     const r = await fetch(`https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/scoreboard?dates=${TODAY.date.replaceAll('-', '')}&groups=50&limit=1000`);
     const d = await r.json();
+    let changed = false;
     for (const e of d.events || []) {
       const c = e.competitions[0], st = c.status, t = {};
       for (const x of c.competitors) t[x.homeAway] = Number(x.score || 0);
+      const before = LIVE[e.id] ? LIVE[e.id].state : null;
       LIVE[e.id] = { state: st.type.state, hs: t.home, as: t.away, period: st.period, clock: st.clock, detail: st.type.shortDetail };
+      if (before !== LIVE[e.id].state) changed = true;
     }
-    CARDS.forEach(c => c._draw());
+    // A game started or ended: re-sort and re-filter; otherwise just refresh scores in place
+    if (changed && $('#view-today').querySelector('.grid')) renderToday();
+    else { CARDS.forEach(c => c._draw()); drawTally(); }
     const el = document.getElementById('live-note');
     if (el) el.textContent = ` · scores updated ${new Date().toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`;
   } catch (err) { /* offline or ESPN down: keep the last scores */ }
 }
 
-function teamRow(t, pts, label) {
+function teamRow(t, pts, label, score) {
   return h('div', { class: 'team-row' },
     t.logo ? h('img', { src: t.logo, alt: '', loading: 'lazy' }) : h('span'),
     h('div', {}, h('div', { class: 'tname' }, t.ap_rank ? h('span', { class: 'rk' }, t.ap_rank) : null, t.short),
       h('div', { class: 'tsub', title: t.rank ? `Adjusted offense ${t.adj_o}, defense ${t.adj_d}, tempo ${t.adj_t}` : null },
         [t.record, t.conf, t.rank ? `model #${t.rank}` : 'not rated'].filter(Boolean).join(' · '))),
-    h('div', { class: 'pts' }, h('b', {}, pts.toFixed(1)), h('small', {}, label)));
+    score ? h('div', { class: 'pts' }, h('b', { class: score.cls }, score.pts), h('small', {}, `proj ${pts.toFixed(1)}`))
+          : h('div', { class: 'pts' }, h('b', {}, pts.toFixed(1)), h('small', {}, label)));
+}
+
+function mlLine(g, sc) {
+  const pk = mlPick(g); if (!pk) return null;
+  let res = '';
+  if (sc.state === 'post' && sc.hs != null && sc.hs !== sc.as) {
+    const won = (sc.hs > sc.as) === pk.home;
+    res = h('b', { class: won ? 'pos' : 'neg' }, won ? ` ✓ ${signed(payout(pk.odds))}u` : ' ✗ −1.00u');
+  } else if (sc.state === 'in' && sc.hs != null) {
+    const ahead = pk.home ? sc.hs - sc.as : sc.as - sc.hs;
+    res = h('span', { class: ahead > 0 ? 'pos' : ahead < 0 ? 'neg' : '' }, ahead > 0 ? ` · up ${ahead}` : ahead < 0 ? ` · down ${-ahead}` : ' · tied');
+  }
+  return h('div', { class: 'likely' }, `Model ML pick: ${pk.team} ${fmtOdds(pk.odds)}`, res);
 }
 
 function gameCard(g) {
@@ -315,7 +388,11 @@ function gameCard(g) {
     const o = g.odds || {}, p = g.proj;
     const H = g.home.short, A = g.away.short;
     const L = LIVE[g.id];
-    const started = L ? L.state !== 'pre' : g.state !== 'pre';
+    const sc = gameScore(g);
+    const started = sc.state !== 'pre';
+    const showScore = started && sc.hs != null;
+    const scoreOf = (mine, theirs) => showScore ? { pts: mine,
+      cls: sc.state === 'in' ? 'live' : 'final' + (mine < theirs ? ' lose' : '') } : null;
     const hasValue = !started && bets.some(b => b.edge != null && b.edge >= edgeMin);
     card.className = 'card' + (hasValue ? ' has-value' : '');
 
@@ -323,12 +400,12 @@ function gameCard(g) {
     let status = null, liveLine = null;
     if (L && L.state !== 'pre') {
       status = h('span', { class: 'badge' + (L.state === 'in' ? ' live' : '') },
-        `${L.state === 'in' ? '● ' : ''}${A} ${L.as}–${L.hs} ${H} · ${L.detail}`);
+        L.state === 'in' ? `● LIVE · ${L.detail}` : L.detail);
       if (L.state === 'in') {
         const w = liveWin(g, L);
         liveLine = h('div', { class: 'live-line' }, 'Live win chance: ', h('b', {}, `${A} ${pct(1 - w)}`), ' · ', h('b', {}, `${H} ${pct(w)}`));
       }
-    } else if (g.state === 'post') status = h('span', { class: 'badge' }, `Final ${A} ${g.away_score}–${g.home_score} ${H}`);
+    } else if (g.state === 'post') status = h('span', { class: 'badge' }, g.status || 'Final');
     else if (hasValue) status = h('span', { class: 'badge value' }, 'Value');
 
     const fav = p.margin >= 0 ? H : A;
@@ -336,8 +413,8 @@ function gameCard(g) {
       h('div', { class: 'card-top' },
         h('span', {}, start.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }),
           g.neutral ? ' · neutral site' : '', g.note ? ` · ${g.note}` : ''), status),
-      teamRow(g.away, p.away_pts, 'proj. pts'),
-      teamRow(g.home, p.home_pts, g.neutral ? 'proj. pts' : 'proj. pts · home'),
+      teamRow(g.away, p.away_pts, 'proj. pts', scoreOf(sc.as, sc.hs)),
+      teamRow(g.home, p.home_pts, g.neutral ? 'proj. pts' : 'proj. pts · home', scoreOf(sc.hs, sc.as)),
       h('div', { class: 'prob' },
         h('div', { class: 'prob-bar', role: 'img', 'aria-label': `${A} ${pct(P.awayWin)}, ${H} ${pct(P.homeWin)}` },
           h('span', { style: `width:${P.awayWin * 100}%;background:var(--series-2)` }),
@@ -346,6 +423,7 @@ function gameCard(g) {
           h('span', {}, `${A} `, h('b', {}, pct(P.awayWin)), ` · fair ${fmtOdds(toAmerican(P.awayWin))}`),
           h('span', {}, `fair ${fmtOdds(toAmerican(P.homeWin))} · `, h('b', {}, pct(P.homeWin)), ` ${H}`))),
       liveLine,
+      mlLine(g, sc),
       h('div', { class: 'likely' }, `Model line: ${fav} ${fmtLine(-Math.round(Math.abs(p.margin) * 2) / 2)} · total ${(Math.round(p.total * 2) / 2).toFixed(1)}`,
         o.home_spread != null ? ` · book: ${o.home_spread <= 0 ? H : A} ${fmtLine(-Math.abs(o.home_spread))}` : '',
         o.total != null ? `, ${o.total}` : ''),
@@ -489,21 +567,26 @@ function renderResults() {
   const markets = ['Moneyline', 'Spread', 'Total'];
   const S = Object.fromEntries(markets.map(m => [m, { pick: { n: 0, w: 0, l: 0, u: 0 }, value: { n: 0, w: 0, l: 0, u: 0 } }]));
   const byDate = new Map();
+  const day = r => { let d = byDate.get(r.date); if (!d) byDate.set(r.date, d = { Moneyline: 0, Spread: 0, Total: 0, MLPick: 0 }); return d; };
   for (const r of done) for (const b of gradedBets(r)) {
     const s = S[b.market];
     const tally = t => { t.n++; t.u += b.profit; if (b.res > 0) t.w++; else if (b.res < 0) t.l++; };
     if (b.pick) tally(s.pick);
-    if (b.edge >= edgeMin) {
-      tally(s.value);
-      const d = byDate.get(r.date) || { Moneyline: 0, Spread: 0, Total: 0 };
-      d[b.market] += b.profit; byDate.set(r.date, d);
-    }
+    if (b.pick && b.market === 'Moneyline') day(r).MLPick += b.profit;
+    if (b.edge >= edgeMin) { tally(s.value); day(r)[b.market] += b.profit; }
   }
-  const cum = { Moneyline: 0, Spread: 0, Total: 0 };
+  const keys = [...markets, 'MLPick'];
+  const cum = { Moneyline: 0, Spread: 0, Total: 0, MLPick: 0 };
   const points = [...byDate.keys()].sort().map(d => {
-    for (const m of markets) cum[m] += byDate.get(d)[m];
+    for (const m of keys) cum[m] += byDate.get(d)[m];
     return { date: d, ...cum };
   });
+  // Last 7 betting days of ML picks
+  const mlDays = [...byDate.keys()].sort().slice(-7);
+  const ml7 = mlDays.reduce((s, d) => s + byDate.get(d).MLPick, 0);
+  const mlFav = { n: 0, u: 0 }, mlDog = { n: 0, u: 0 };
+  for (const r of done) for (const b of gradedBets(r)) if (b.pick && b.market === 'Moneyline') {
+    const t = b.odds < 0 ? mlFav : mlDog; t.n++; t.u += b.profit; }
 
   const tile = (label, value, delta) => h('div', { class: 'tile' },
     h('div', { class: 'label' }, label), h('div', { class: 'value' }, value), h('div', { class: 'delta' }, delta));
@@ -516,13 +599,20 @@ function renderResults() {
     tile('Against the spread', rec(S.Spread.pick), `${S.Spread.pick.w + S.Spread.pick.l ? pct(S.Spread.pick.w / (S.Spread.pick.w + S.Spread.pick.l)) : '—'} · model's side every game · 52.4% breaks even`),
     tile('Over/under', rec(S.Total.pick), `${S.Total.pick.w + S.Total.pick.l ? pct(S.Total.pick.w / (S.Total.pick.w + S.Total.pick.l)) : '—'} · model's side every game`),
   ));
+  const M = S.Moneyline.pick;
+  root.append(h('div', { class: 'tiles' },
+    tile('Model ML picks, 1u every game', units(M.u), `${rec(M)} · ROI ${M.n ? pct(M.u / M.n) : '—'} · ${M.n} bets`),
+    tile('ML picks, last 7 days', units(ml7), mlDays.length ? `${mlDays[0].slice(5)} to ${mlDays.at(-1).slice(5)}` : '—'),
+    tile('ML picks by price', h('span', {}, units(mlFav.u), ' / ', units(mlDog.u)),
+      `favorites (${mlFav.n}) / underdogs (${mlDog.n})`)));
   root.append(h('div', { class: 'tiles' }, markets.map(m => {
     const v = S[m].value;
     return tile(`${m} value bets (edge ≥ ${pct(edgeMin, 0)})`, units(v.u), `${rec(v)}${v.n - v.w - v.l ? `–${v.n - v.w - v.l}` : ''} · ROI ${v.n ? pct(v.u / v.n) : '—'}`);
   })));
 
-  root.append(h('h2', {}, `Cumulative profit from value bets, 1 unit per bet`));
-  root.append(profitChart(points, markets));
+  root.append(h('h2', {}, `Cumulative profit, 1 unit per bet`));
+  root.append(profitChart(points, keys));
+  root.append(h('p', { class: 'meta', style: 'margin-top:6px' }, `Moneyline, Spread and Total lines are value bets (edge ≥ ${pct(edgeMin, 0)}). ML picks = the model's moneyline side in every game with a price.`));
   root.append(h('p', { class: 'meta' }, 'Under a few hundred bets, results are mostly luck.'));
 
   root.append(closingSection(done));
@@ -549,8 +639,9 @@ function renderResults() {
 
 function profitChart(points, markets) {
   const wrap = h('div', { class: 'chart-wrap' });
-  const colors = { Moneyline: 'var(--series-1)', Spread: 'var(--series-2)', Total: 'var(--series-3)' };
-  const lines = markets.map(m => ({ key: m, name: m, color: colors[m] }));
+  const colors = { Moneyline: 'var(--series-1)', Spread: 'var(--series-2)', Total: 'var(--series-3)', MLPick: 'var(--series-4)' };
+  const names = { MLPick: 'ML picks (every game)' };
+  const lines = markets.map(m => ({ key: m, name: names[m] || m, color: colors[m] }));
   wrap.append(h('div', { class: 'legend' }, lines.map(l => h('span', {}, h('i', { style: `background:${l.color}` }), l.name))));
   if (points.length < 2) { wrap.append(h('p', { class: 'meta' }, 'Not enough betting days yet.')); return wrap; }
   const W = 1000, H = 260, m = { l: 44, r: 12, t: 10, b: 24 };
@@ -688,8 +779,8 @@ fetch('data/history.json' + bust).then(r => r.json()).then(d => { HIST = d; rend
 fetch('data/rankings.json' + bust).then(r => r.json()).then(d => { RANK = d; renderRankings(); })
   .catch(() => { $('#view-rankings').replaceChildren(h('div', { class: 'empty' }, 'Could not load rankings.')); });
 
-// Live scores every 30 seconds while games are on (paused while the tab is hidden)
-setInterval(pollLive, 30000);
+// Live scores every 20 seconds while games are on (paused while the tab is hidden)
+setInterval(pollLive, 20000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) pollLive(); });
 </script>
 </body>
