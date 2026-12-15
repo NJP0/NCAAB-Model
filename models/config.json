@@ -1,0 +1,10 @@
+{
+ "half_life": 1000.0,
+ "margin_cap": 100.0,
+ "prior_games": 5.0,
+ "regress": 0.95,
+ "regress_tempo": 0.75,
+ "prior_games_tempo": 4.0,
+ "mkt_lam": 3.0,
+ "mkt_half_life": 30.0
+}

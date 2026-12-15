@@ -1,0 +1,83 @@
+name: Daily predictions
+
+on:
+  schedule:
+    # Cron times are UTC, so each Eastern time shifts by an hour with daylight saving.
+    # College games tip from about 11 am to 11 pm Eastern, and on Saturdays all day, so the
+    # runs are spread across the whole day. Each one refreshes the odds and re-predicts every
+    # game that hasn't started; a game's logged prediction is the last one before tip-off.
+    # Runs are set off the hour because GitHub starts scheduled runs late, most of all at :00.
+    #                           Eastern (EST, Nov-Mar)   Eastern (EDT, Mar-Apr)
+    - cron: '17 12 * * *'   #   7:17 am                   8:17 am   results, first predictions
+    - cron: '41 15 * * *'   #  10:41 am                  11:41 am   before the first tip-offs
+    - cron: '23 17 * * *'   #  12:23 pm                   1:23 pm
+    - cron: '47 18 * * *'   #   1:47 pm                   2:47 pm
+    - cron: '23 20 * * *'   #   3:23 pm                   4:23 pm
+    - cron: '47 21 * * *'   #   4:47 pm                   5:47 pm
+    - cron: '7 23 * * *'    #   6:07 pm                   7:07 pm   before the 7 pm games
+    - cron: '43 23 * * *'   #   6:43 pm                   7:43 pm
+    - cron: '17 1 * * *'    #   8:17 pm                   9:17 pm   before the 9 pm games
+    - cron: '7 3 * * *'     #  10:07 pm                  11:07 pm   late West Coast games
+  workflow_dispatch:        # "Run workflow" button on the Actions tab
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-predictions
+  cancel-in-progress: false
+
+jobs:
+  predict:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Add recent games, update results, predict today's games
+        run: python -m ncaab.pipeline
+
+      - name: Save predictions
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add prediction_log.csv docs/data data
+          if git diff --cached --quiet; then
+            echo "nothing changed"
+            exit 0
+          fi
+          git commit -m "Predictions for $(TZ=America/New_York date +%F) ($(TZ=America/New_York date +%H:%M) ET)"
+
+          # main may have moved while the pipeline ran. Rebase onto it and push, retrying
+          # if someone pushes in between. A conflict stops the run with a red X and an
+          # error on the run page instead of leaving the predictions unsaved without a word.
+          for attempt in 1 2 3; do
+            git fetch origin "$GITHUB_REF_NAME"
+            if ! git rebase FETCH_HEAD; then
+              files=$(git diff --name-only --diff-filter=U | tr '\n' ' ')
+              git rebase --abort || true
+              echo "::error title=Predictions not saved::This run's files conflict with newer commits on $GITHUB_REF_NAME. Nothing was pushed. Conflicting files: $files. Re-run the workflow to predict again from the latest $GITHUB_REF_NAME."
+              {
+                echo "### Predictions not saved"
+                echo "This run's output conflicts with newer commits on \`$GITHUB_REF_NAME\`, so nothing was pushed."
+                echo "Files: \`$files\`"
+                echo "Re-run the workflow to predict again from the latest \`$GITHUB_REF_NAME\`."
+              } >> "$GITHUB_STEP_SUMMARY"
+              exit 1
+            fi
+            if git push origin "HEAD:$GITHUB_REF_NAME"; then
+              exit 0
+            fi
+            echo "::warning::push rejected (attempt $attempt), fetching again"
+            sleep $((attempt * 5))
+          done
+          echo "::error title=Predictions not saved::Push to $GITHUB_REF_NAME was rejected 3 times. Nothing was pushed."
+          exit 1

@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NCAAB Model</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏀</text></svg>">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f6f4; --surface-1: #ffffff; --surface-2: #f0f0ed; --border: #e2e2de;
+  --text-primary: #191919; --text-secondary: #666666; --text-muted: #8a8a85;
+  --accent: #257de0; --series-1: #257de0; --series-2: #f47230; --series-3: #1baf7a;
+  --good: #006c10; --good-bg: #e3f4e6; --bad: #b42324; --bad-bg: #fbe7e7;
+  --value-bg: #eaf3fd; --grid: #ececea;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #111111; --surface-1: #191919; --surface-2: #222222; --border: #2e2e2e;
+    --text-primary: #efefef; --text-secondary: #9c9c9c; --text-muted: #777;
+    --accent: #338ced; --series-1: #338ced; --series-2: #e76624; --series-3: #2fc48d;
+    --good: #3fcf57; --good-bg: #16301b; --bad: #f07a7b; --bad-bg: #3a1c1c;
+    --value-bg: #15273d; --grid: #2a2a2a;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text-primary);
+  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+header { position: sticky; top: 0; z-index: 5; background: var(--surface-1);
+  border-bottom: 1px solid var(--border); }
+.bar { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex;
+  align-items: center; gap: 16px; flex-wrap: wrap; }
+.brand { font-weight: 650; font-size: 17px; }
+nav { display: flex; gap: 4px; }
+nav button { border: 0; background: none; color: var(--text-secondary); font: inherit;
+  padding: 6px 12px; border-radius: 8px; cursor: pointer; }
+nav button[aria-selected="true"] { background: var(--surface-2); color: var(--text-primary); font-weight: 600; }
+.spacer { flex: 1; }
+.ctl { color: var(--text-secondary); font-size: 13px; display: flex; gap: 6px; align-items: center; }
+select, input[type=search] { font: inherit; color: var(--text-primary); background: var(--surface-1);
+  border: 1px solid var(--border); border-radius: 6px; padding: 3px 6px; max-width: 100%; }
+main { max-width: 1100px; margin: 0 auto; padding: 16px; }
+.meta { color: var(--text-secondary); font-size: 13px; margin: 0 0 14px; }
+.filters { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; margin: 0 0 14px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+.card.has-value { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.card-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
+  color: var(--text-secondary); font-size: 13px; margin-bottom: 8px; }
+.badge { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 999px; white-space: nowrap;
+  background: var(--surface-2); color: var(--text-secondary); }
+.badge.value { background: var(--accent); color: #fff; }
+.badge.live { background: var(--bad-bg); color: var(--bad); }
+.team-row { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 10px; padding: 5px 0; }
+.team-row img { width: 28px; height: 28px; object-fit: contain; }
+.tname { font-weight: 650; font-size: 16px; }
+.tname .rk { color: var(--text-muted); font-weight: 500; font-size: 12px; margin-right: 4px; }
+.tsub { color: var(--text-muted); font-size: 11px; }
+.pts { text-align: right; font-variant-numeric: tabular-nums; }
+.pts b { font-size: 20px; }
+.pts small { display: block; color: var(--text-muted); font-size: 11px; }
+.prob { margin: 8px 0 4px; }
+.prob-bar { display: flex; height: 8px; gap: 2px; }
+.prob-bar span { border-radius: 999px; }
+.prob-labels { display: flex; justify-content: space-between; font-size: 13px; margin-top: 4px; }
+.prob-labels b { font-variant-numeric: tabular-nums; }
+.live-line { text-align: center; font-size: 13px; margin: 4px 0 2px; color: var(--bad); }
+.likely { text-align: center; color: var(--text-secondary); font-size: 12px; margin-bottom: 8px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; font-weight: 500; color: var(--text-muted); font-size: 11px;
+  border-bottom: 1px solid var(--border); padding: 4px 4px; }
+td { padding: 5px 4px; border-bottom: 1px solid var(--grid); font-variant-numeric: tabular-nums; }
+td.num, th.num { text-align: right; }
+tr.value td { background: var(--value-bg); }
+tr.value td:first-child { font-weight: 600; }
+.pos { color: var(--good); } .neg { color: var(--bad); }
+.empty { padding: 40px; text-align: center; color: var(--text-secondary); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+.tile .label { color: var(--text-secondary); font-size: 12px; }
+.tile .value { font-size: 26px; font-weight: 600; margin-top: 2px; }
+.tile .delta { font-size: 12px; color: var(--text-secondary); }
+h2 { font-size: 15px; margin: 22px 0 10px; }
+.chart-wrap { position: relative; background: var(--surface-1); border: 1px solid var(--border);
+  border-radius: 12px; padding: 12px; }
+.legend { display: flex; gap: 16px; font-size: 12px; color: var(--text-secondary); margin-bottom: 6px; flex-wrap: wrap; }
+.legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+svg text { fill: var(--text-muted); font-size: 11px; }
+.tooltip { position: absolute; pointer-events: none; background: var(--surface-1);
+  border: 1px solid var(--border); border-radius: 8px; padding: 6px 9px; font-size: 12px;
+  box-shadow: 0 2px 8px rgba(0,0,0,.12); display: none; white-space: nowrap; }
+.table-card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 8px 12px; overflow-x: auto; }
+footer { max-width: 1100px; margin: 10px auto 40px; padding: 0 16px; color: var(--text-muted); font-size: 12px; }
+footer a { color: inherit; }
+th.sortable { cursor: pointer; }
+.conf-tabs { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 10px; margin-bottom: 6px;
+  scrollbar-width: thin; }
+.conf-tabs button { flex: none; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-secondary);
+  font: inherit; font-size: 13px; padding: 5px 11px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
+.conf-tabs button[aria-selected="true"] { background: var(--text-primary); border-color: var(--text-primary); color: var(--surface-1); font-weight: 600; }
+.conf-head { display: flex; gap: 18px; flex-wrap: wrap; align-items: baseline; margin: 4px 0 10px; }
+.conf-head h2 { margin: 0; }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="brand">🏀 NCAAB Model</div>
+    <nav role="tablist">
+      <button role="tab" data-view="today" aria-selected="true">Today</button>
+      <button role="tab" data-view="results" aria-selected="false">Results</button>
+      <button role="tab" data-view="rankings" aria-selected="false">Rankings</button>
+    </nav>
+    <div class="spacer"></div>
+    <label class="ctl">Value bet when edge ≥
+      <select id="edge-min">
+        <option value="0">0%</option><option value="0.02">2%</option>
+        <option value="0.03">3%</option><option value="0.05">5%</option><option value="0.08">8%</option>
+      </select>
+    </label>
+  </div>
+</header>
+
+<main>
+  <section id="view-today"></section>
+  <section id="view-results" hidden></section>
+  <section id="view-rankings" hidden></section>
+</main>
+
+<footer>
+  Scores, box scores and odds from ESPN (DraftKings lines). Ratings are this project's own
+  opponent-adjusted efficiency model. Edge = model probability minus the break-even probability
+  of the odds. For entertainment; bet responsibly.
+</footer>
+
+<script>
+// ------------------------------------------------------------ helpers
+const $ = (s, el = document) => el.querySelector(s);
+function h(tag, attrs = {}, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v);
+  }
+  for (const k of kids.flat()) if (k != null && k !== false)
+    el.append(k instanceof Node ? k : document.createTextNode(String(k)));
+  return el;
+}
+const pct = (p, d = 1) => p == null ? '—' : (p * 100).toFixed(d) + '%';
+const signed = (x, d = 2) => x == null ? '—' : (x > 0 ? '+' : '') + x.toFixed(d);
+const fmtLine = x => x == null ? '—' : x === 0 ? 'PK' : (x > 0 ? '+' : '') + x;
+const fmtOdds = o => o == null ? '—' : (o > 0 ? '+' + o : String(o));
+const implied = o => o < 0 ? -o / (-o + 100) : 100 / (o + 100);
+const payout = o => o < 0 ? 100 / -o : o / 100;
+const toAmerican = p => p >= 0.5 ? Math.round(-100 * p / (1 - p)) : Math.round(100 * (1 - p) / p);
+const num = x => x == null || x === '' ? null : Number(x);
+const store = {
+  get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+  set: (k, v) => localStorage.setItem(k, JSON.stringify(v)),
+};
+let edgeMin = store.get('edgeMin', 0.03);
+let withBackfill = store.get('withBackfill', true);
+
+// ------------------------------------------------------------ model math (mirrors ncaab/model.py)
+function erf(x) {   // Abramowitz-Stegun 7.1.26, |error| < 1.5e-7
+  const s = Math.sign(x); x = Math.abs(x);
+  const t = 1 / (1 + 0.3275911 * x);
+  const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
+  return s * y;
+}
+const Phi = z => 0.5 * (1 + erf(z / Math.SQRT2));
+const ge = (mean, sd, k) => 1 - Phi((k - 0.5 - mean) / sd);   // P(integer score stat >= k)
+// [win, push, lose] for a side that needs (stat + line) > 0, stat ~ N(mean, sd) on integers
+function lineProbs(mean, sd, line) {
+  const need = -line;
+  if (Number.isInteger(need)) { const w = ge(mean, sd, need + 1); const p = ge(mean, sd, need) - w; return [w, p, 1 - w - p]; }
+  const w = ge(mean, sd, Math.ceil(need)); return [w, 0, 1 - w];
+}
+// msd: spread of results around the margin (win chances); csd / osd: the wider curves used
+// against the book's spread and total, fit in the backtest (the line already knows a lot)
+function probs(m, msd, t, csd, osd) {
+  return {
+    homeWin: Phi(m / msd), awayWin: 1 - Phi(m / msd),
+    cover: (side, line) => lineProbs(side === 'home' ? m : -m, csd, line),   // line = that side's spread
+    total: line => { const [o, p, u] = lineProbs(t, osd, -line); return [o, u, p]; },
+  };
+}
+function bet(label, prob, odds, push = 0, kind = 'ml') {
+  if (odds == null) return { label, prob, odds: null, kind };
+  return { label, prob, odds, kind, implied: implied(odds), edge: prob - implied(odds) * (1 - push),
+           ev: prob * payout(odds) - (1 - prob - push) };
+}
+
+// ------------------------------------------------------------ Today view
+let TODAY = null;
+let filter = store.get('filter', 'odds');
+let sortBy = store.get('sortBy', 'time');
+let todayConf = store.get('todayConf', '');
+
+function renderToday() {
+  const root = $('#view-today');
+  root.replaceChildren();
+  if (!TODAY) { root.append(h('div', { class: 'empty' }, 'Loading…')); return; }
+  const gen = new Date(TODAY.generated_at);
+  const dt = new Date(TODAY.date + 'T12:00:00');
+  root.append(h('p', { class: 'meta' },
+    `${dt.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })} · `,
+    `updated ${gen.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`,
+    TODAY.data_through ? ` · ratings through ${TODAY.data_through.slice(5).replace('-', '/')}` : '',
+    h('span', { id: 'live-note' })));
+  if (!TODAY.games.length) { root.append(h('div', { class: 'empty' }, 'No Division I games today.')); return; }
+
+  const fsel = h('select', { onchange: e => { filter = e.target.value; store.set('filter', filter); renderToday(); } },
+    [['odds', 'Games with odds'], ['value', 'Value bets only'], ['all', 'All games']].map(([v, t]) => {
+      const o = h('option', { value: v }, t); if (v === filter) o.selected = true; return o; }));
+  const ssel = h('select', { onchange: e => { sortBy = e.target.value; store.set('sortBy', sortBy); renderToday(); } },
+    [['time', 'Tip-off time'], ['edge', 'Biggest edge'], ['rank', 'Best matchup']].map(([v, t]) => {
+      const o = h('option', { value: v }, t); if (v === sortBy) o.selected = true; return o; }));
+  const confNames = [...new Set(TODAY.games.flatMap(g => [g.home.conf, g.away.conf]).filter(Boolean))].sort();
+  if (todayConf && !confNames.includes(todayConf)) todayConf = '';
+  const csel = h('select', { onchange: e => { todayConf = e.target.value; store.set('todayConf', todayConf); renderToday(); } },
+    h('option', { value: '' }, 'All conferences'),
+    confNames.map(c => { const o = h('option', { value: c }, c); if (c === todayConf) o.selected = true; return o; }));
+  root.append(h('div', { class: 'filters' }, h('label', { class: 'ctl' }, 'Show', fsel), h('label', { class: 'ctl' }, 'Conference', csel),
+    h('label', { class: 'ctl' }, 'Sort by', ssel)));
+
+  CARDS.length = 0;
+  let games = TODAY.games.map(g => ({ g, b: gameBets(g) }));
+  if (filter === 'odds') games = games.filter(x => x.g.odds);
+  if (filter === 'value') games = games.filter(x => x.b.best >= edgeMin);
+  if (todayConf) games = games.filter(x => x.g.home.conf === todayConf || x.g.away.conf === todayConf);
+  const key = { time: x => x.g.start_utc, edge: x => -(x.b.best ?? -1),
+                rank: x => (x.g.home.rank ?? 400) + (x.g.away.rank ?? 400) };
+  games.sort((a, b) => { const ka = key[sortBy](a), kb = key[sortBy](b); return ka < kb ? -1 : ka > kb ? 1 : a.g.start_utc.localeCompare(b.g.start_utc); });
+  if (!games.length) { root.append(h('div', { class: 'empty' }, filter === 'value' ? 'No value bets at this edge.' : 'No games with odds yet. Choose "All games" to see every projection.')); return; }
+  const grid = h('div', { class: 'grid' });
+  for (const { g } of games) grid.append(gameCard(g));
+  root.append(grid);
+  root.append(h('p', { class: 'meta', style: 'margin-top:14px' },
+    `${TODAY.games.length} Division I games today; games against non-Division I teams aren't shown. `,
+    'Spread and total chances count a push as neither a win nor a loss.'));
+}
+
+function gameBets(g) {
+  const p = g.proj, o = g.odds || {};
+  const P = probs(p.margin, p.margin_sd, p.total, p.cover_sd, p.over_sd);
+  const H = g.home.short, A = g.away.short;
+  const bets = [bet(`${A} ML`, P.awayWin, o.away_ml), bet(`${H} ML`, P.homeWin, o.home_ml)];
+  if (o.home_spread != null) {
+    const [ac, ap] = P.cover('away', -o.home_spread), [hc, hp] = P.cover('home', o.home_spread);
+    bets.push(bet(`${A} ${fmtLine(-o.home_spread)}`, ac, o.away_spread_odds, ap, 'spread'),
+              bet(`${H} ${fmtLine(o.home_spread)}`, hc, o.home_spread_odds, hp, 'spread'));
+  }
+  if (o.total != null) {
+    const [ov, un, push] = P.total(o.total);
+    bets.push(bet(`Over ${o.total}`, ov, o.over_odds, push, 'total'), bet(`Under ${o.total}`, un, o.under_odds, push, 'total'));
+  }
+  const edges = bets.filter(b => b.edge != null).map(b => b.edge);
+  return { P, bets, best: edges.length ? Math.max(...edges) : null };
+}
+
+// ------------------------------------------------------------ live scores (ESPN, polled from the browser)
+const LIVE = {};          // game id -> {state, hs, as, period, clock, detail}
+const CARDS = [];
+
+// Chance the home team wins from here: current lead plus the projected margin over the time left
+function liveWin(g, L) {
+  if (L.state === 'post') return L.hs > L.as ? 1 : 0;
+  const reg = 2400, ot = 300;
+  let left = L.period <= 2 ? (2 - L.period) * 1200 + L.clock : L.clock;
+  const full = L.period <= 2 ? reg : ot;
+  const f = Math.max(left, 1) / reg;
+  const mean = (L.hs - L.as) + g.proj.margin * (L.period <= 2 ? f : left / reg);
+  const sd = Math.max(g.proj.margin_sd * Math.sqrt(Math.max(left, 1) / reg), 0.5);
+  return Phi(mean / sd);
+}
+
+let lastPoll = 0;
+async function pollLive() {
+  if (!TODAY || !TODAY.games.length || document.hidden) return;
+  const now = Date.now();
+  const active = TODAY.games.some(g => { const L = LIVE[g.id]; return !(L && L.state === 'post') && new Date(g.start_utc).getTime() - 10 * 60e3 < now; });
+  if (lastPoll && !active) return;
+  lastPoll = now;
+  try {
+    const r = await fetch(`https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/scoreboard?dates=${TODAY.date.replaceAll('-', '')}&groups=50&limit=1000`);
+    const d = await r.json();
+    for (const e of d.events || []) {
+      const c = e.competitions[0], st = c.status, t = {};
+      for (const x of c.competitors) t[x.homeAway] = Number(x.score || 0);
+      LIVE[e.id] = { state: st.type.state, hs: t.home, as: t.away, period: st.period, clock: st.clock, detail: st.type.shortDetail };
+    }
+    CARDS.forEach(c => c._draw());
+    const el = document.getElementById('live-note');
+    if (el) el.textContent = ` · scores updated ${new Date().toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`;
+  } catch (err) { /* offline or ESPN down: keep the last scores */ }
+}
+
+function teamRow(t, pts, label) {
+  return h('div', { class: 'team-row' },
+    t.logo ? h('img', { src: t.logo, alt: '', loading: 'lazy' }) : h('span'),
+    h('div', {}, h('div', { class: 'tname' }, t.ap_rank ? h('span', { class: 'rk' }, t.ap_rank) : null, t.short),
+      h('div', { class: 'tsub', title: t.rank ? `Adjusted offense ${t.adj_o}, defense ${t.adj_d}, tempo ${t.adj_t}` : null },
+        [t.record, t.conf, t.rank ? `model #${t.rank}` : 'not rated'].filter(Boolean).join(' · '))),
+    h('div', { class: 'pts' }, h('b', {}, pts.toFixed(1)), h('small', {}, label)));
+}
+
+function gameCard(g) {
+  const card = h('div', { class: 'card' });
+  const draw = () => {
+    const { P, bets } = gameBets(g);
+    const o = g.odds || {}, p = g.proj;
+    const H = g.home.short, A = g.away.short;
+    const L = LIVE[g.id];
+    const started = L ? L.state !== 'pre' : g.state !== 'pre';
+    const hasValue = !started && bets.some(b => b.edge != null && b.edge >= edgeMin);
+    card.className = 'card' + (hasValue ? ' has-value' : '');
+
+    const start = new Date(g.start_utc);
+    let status = null, liveLine = null;
+    if (L && L.state !== 'pre') {
+      status = h('span', { class: 'badge' + (L.state === 'in' ? ' live' : '') },
+        `${L.state === 'in' ? '● ' : ''}${A} ${L.as}–${L.hs} ${H} · ${L.detail}`);
+      if (L.state === 'in') {
+        const w = liveWin(g, L);
+        liveLine = h('div', { class: 'live-line' }, 'Live win chance: ', h('b', {}, `${A} ${pct(1 - w)}`), ' · ', h('b', {}, `${H} ${pct(w)}`));
+      }
+    } else if (g.state === 'post') status = h('span', { class: 'badge' }, `Final ${A} ${g.away_score}–${g.home_score} ${H}`);
+    else if (hasValue) status = h('span', { class: 'badge value' }, 'Value');
+
+    const fav = p.margin >= 0 ? H : A;
+    card.replaceChildren(...[
+      h('div', { class: 'card-top' },
+        h('span', {}, start.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }),
+          g.neutral ? ' · neutral site' : '', g.note ? ` · ${g.note}` : ''), status),
+      teamRow(g.away, p.away_pts, 'proj. pts'),
+      teamRow(g.home, p.home_pts, g.neutral ? 'proj. pts' : 'proj. pts · home'),
+      h('div', { class: 'prob' },
+        h('div', { class: 'prob-bar', role: 'img', 'aria-label': `${A} ${pct(P.awayWin)}, ${H} ${pct(P.homeWin)}` },
+          h('span', { style: `width:${P.awayWin * 100}%;background:var(--series-2)` }),
+          h('span', { style: `width:${P.homeWin * 100}%;background:var(--series-1)` })),
+        h('div', { class: 'prob-labels' },
+          h('span', {}, `${A} `, h('b', {}, pct(P.awayWin)), ` · fair ${fmtOdds(toAmerican(P.awayWin))}`),
+          h('span', {}, `fair ${fmtOdds(toAmerican(P.homeWin))} · `, h('b', {}, pct(P.homeWin)), ` ${H}`))),
+      liveLine,
+      h('div', { class: 'likely' }, `Model line: ${fav} ${fmtLine(-Math.round(Math.abs(p.margin) * 2) / 2)} · total ${(Math.round(p.total * 2) / 2).toFixed(1)}`,
+        o.home_spread != null ? ` · book: ${o.home_spread <= 0 ? H : A} ${fmtLine(-Math.abs(o.home_spread))}` : '',
+        o.total != null ? `, ${o.total}` : ''),
+      g.odds ? h('table', {},
+        h('thead', {}, h('tr', {}, h('th', {}, `${started ? 'Pre-game bet' : 'Bet'} (${o.book || 'book'})`), h('th', { class: 'num' }, 'Odds'),
+          h('th', { class: 'num' }, 'Model'), h('th', { class: 'num' }, 'Break-even'),
+          h('th', { class: 'num' }, 'Edge'), h('th', { class: 'num' }, 'EV/$1'))),
+        h('tbody', {}, bets.filter(b => b.odds != null).map(b => h('tr', { class: b.edge != null && b.edge >= edgeMin ? 'value' : null },
+          h('td', {}, b.label), h('td', { class: 'num' }, fmtOdds(b.odds)), h('td', { class: 'num' }, pct(b.prob)),
+          h('td', { class: 'num' }, pct(b.implied)),
+          h('td', { class: 'num ' + (b.edge > 0 ? 'pos' : 'neg') }, signed(b.edge * 100, 1) + '%'),
+          h('td', { class: 'num ' + (b.ev > 0 ? 'pos' : 'neg') }, signed(b.ev)))))
+      ) : h('p', { class: 'meta' }, 'No odds posted.'),
+    ].filter(Boolean));
+  };
+  card._draw = draw;
+  CARDS.push(card);
+  draw();
+  return card;
+}
+
+// ------------------------------------------------------------ Results view
+let HIST = null;
+const settled = rows => rows.filter(r => r.home_won != null);
+
+// Every bet the log supports, graded: {market, label, prob, odds, edge, profit, push, pick}
+// `pick` marks the model's preferred side in each market (one per game per market).
+function gradedBets(r) {
+  const out = [], hs = num(r.home_score), as = num(r.away_score);
+  // side: +1 = home / over, -1 = away / under
+  const add = (market, side, prob, odds, push, res, pick) => {
+    if (odds == null || prob == null) return;
+    const profit = res > 0 ? payout(odds) : res < 0 ? -1 : 0;
+    out.push({ market, side, prob, odds, push, edge: prob - implied(odds) * (1 - push), profit, res, pick });
+  };
+  const hw = r.home_won == 1;
+  add('Moneyline', 1, r.home_win_prob, num(r.home_ml), 0, hw ? 1 : -1, r.home_win_prob > 0.5);
+  add('Moneyline', -1, r.away_win_prob, num(r.away_ml), 0, hw ? -1 : 1, r.away_win_prob > 0.5);
+  const L = num(r.home_spread);
+  if (L != null && r.home_cover_prob != null) {
+    const m = hs - as + L, push = r.spread_push_prob || 0;
+    add('Spread', 1, r.home_cover_prob, num(r.home_spread_odds), push, Math.sign(m), r.home_cover_prob > r.away_cover_prob);
+    add('Spread', -1, r.away_cover_prob, num(r.away_spread_odds), push, -Math.sign(m), r.away_cover_prob > r.home_cover_prob);
+  }
+  const T = num(r.total_line);
+  if (T != null && r.over_prob != null) {
+    const d = hs + as - T, push = r.total_push_prob || 0;
+    add('Total', 1, r.over_prob, num(r.over_odds), push, Math.sign(d), r.over_prob > r.under_prob);
+    add('Total', -1, r.under_prob, num(r.under_odds), push, -Math.sign(d), r.under_prob > r.over_prob);
+  }
+  return out;
+}
+
+// ------------------------------------------------------------ closing line
+const noVig = (a, b) => implied(a) / (implied(a) + implied(b));
+const logLoss = (p, y) => -(y ? Math.log(Math.max(p, 1e-9)) : Math.log(Math.max(1 - p, 1e-9)));
+
+// Each settled game scored at the closing line in each market (home ML, home spread, over).
+function closeMarkets(r) {
+  const out = [], hs = num(r.home_score), as = num(r.away_score);
+  if (hs == null) return out;
+  const P = probs(r.margin, r.margin_sd, r.total_proj, r.cover_sd, r.over_sd);
+  const cml = [num(r.close_home_ml), num(r.close_away_ml)];
+  if (cml[0] != null && cml[1] != null)
+    out.push({ market: 'Moneyline', prob: r.home_win_prob, fair: noVig(...cml), y: r.home_won == 1 });
+  const L = num(r.close_home_spread);
+  if (L != null && num(r.close_home_spread_odds) != null && hs - as + L !== 0) {
+    const [w, p] = P.cover('home', L);
+    out.push({ market: 'Spread', prob: w / (1 - p), fair: noVig(r.close_home_spread_odds, r.close_away_spread_odds), y: hs - as + L > 0,
+      move: num(r.home_spread) != null ? { taken: num(r.home_spread), close: L, side: r.home_cover_prob > r.away_cover_prob ? 1 : -1 } : null });
+  }
+  const T = num(r.close_total);
+  if (T != null && num(r.close_over_odds) != null && hs + as !== T) {
+    const [o, u] = P.total(T);
+    out.push({ market: 'Total', prob: o / (o + u), fair: noVig(r.close_over_odds, r.close_under_odds), y: hs + as > T,
+      move: num(r.total_line) != null ? { taken: num(r.total_line), close: T, side: r.over_prob > r.under_prob ? 1 : -1 } : null });
+  }
+  return out;
+}
+
+function closingSummary(done) {
+  const acc = {};
+  for (const r of done) {
+    const value = gradedBets(r).filter(b => b.edge >= edgeMin);
+    for (const m of closeMarkets(r)) {
+      const a = acc[m.market] ||= { n: 0, model: 0, close: 0, bets: 0, pts: 0 };
+      a.n++; a.model += logLoss(m.prob, m.y); a.close += logLoss(m.fair, m.y);
+      // Line value: points the line moved our way between our bet and the close
+      for (const b of value.filter(b => b.market === m.market && m.move)) {
+        // Home spread: a higher number is better for home. Over: a lower total is better.
+        a.bets++;
+        a.pts += m.market === 'Spread' ? b.side * (m.move.taken - m.move.close) : b.side * (m.move.close - m.move.taken);
+      }
+    }
+  }
+  return ['Moneyline', 'Spread', 'Total'].filter(k => acc[k]).map(k => ({ market: k, ...acc[k] }));
+}
+
+function closingSection(done) {
+  const rows = closingSummary(done);
+  const wrap = h('div', {});
+  wrap.append(h('h2', {}, 'Against the closing line'));
+  if (!rows.length) { wrap.append(h('p', { class: 'meta' }, 'No closing lines yet.')); return wrap; }
+  wrap.append(h('div', { class: 'table-card' }, h('table', {},
+    h('thead', {}, h('tr', {}, ['Market', 'Games', 'Model log loss', 'Closing line log loss', 'Sharper',
+      `Value bets (≥ ${pct(edgeMin, 0)})`, 'Avg line value'].map((x, i) => h('th', { class: i ? 'num' : null }, x)))),
+    h('tbody', {}, rows.map(a => {
+      const m = a.model / a.n, c = a.close / a.n, better = m < c;
+      return h('tr', {},
+        h('td', {}, a.market), h('td', { class: 'num' }, a.n),
+        h('td', { class: 'num' }, m.toFixed(4)), h('td', { class: 'num' }, c.toFixed(4)),
+        h('td', { class: 'num ' + (better ? 'pos' : 'neg') }, better ? 'Model' : 'Closing line'),
+        h('td', { class: 'num' }, a.market === 'Moneyline' ? '—' : (a.bets || '—')),
+        h('td', { class: 'num ' + (a.pts >= 0 ? 'pos' : 'neg') }, a.market !== 'Moneyline' && a.bets ? signed(a.pts / a.bets, 2) + ' pts' : '—'));
+    })))));
+  wrap.append(h('p', { class: 'meta' },
+    'Closing line = DraftKings’ last line before tip-off, with the bookmaker’s margin removed. ',
+    'Log loss scores each probability against the result (lower is better); spreads and totals are scored at the closing number, pushes left out. ',
+    'Avg line value = how many points the spread or total moved in our favor between the logged bet and the close (backfilled games were priced at the close, so they add 0).'));
+  return wrap;
+}
+
+function renderResults() {
+  const root = $('#view-results');
+  root.replaceChildren();
+  if (!HIST) { root.append(h('div', { class: 'empty' }, 'Loading…')); return; }
+  const isBackfill = r => r.source === 'backfill';
+  const nBackfill = settled(HIST).filter(isBackfill).length;
+  if (nBackfill) {
+    const box = h('input', { type: 'checkbox' });
+    box.checked = withBackfill;
+    box.addEventListener('change', () => { withBackfill = box.checked; store.set('withBackfill', withBackfill); renderResults(); });
+    root.append(h('label', { class: 'meta', style: 'display:block' }, box,
+      ` Include ${nBackfill} backfilled games. These were predicted after the fact, from ratings built only on games before each date, and priced at the closing line.`));
+  }
+  const done = settled(HIST).filter(r => withBackfill || !isBackfill(r));
+  if (!done.length) { root.append(h('div', { class: 'empty' }, 'No settled games yet.')); return; }
+
+  const correct = r => (r.home_win_prob > 0.5) === (r.home_won == 1);
+  const wins = done.filter(correct).length;
+  const markets = ['Moneyline', 'Spread', 'Total'];
+  const S = Object.fromEntries(markets.map(m => [m, { pick: { n: 0, w: 0, l: 0, u: 0 }, value: { n: 0, w: 0, l: 0, u: 0 } }]));
+  const byDate = new Map();
+  for (const r of done) for (const b of gradedBets(r)) {
+    const s = S[b.market];
+    const tally = t => { t.n++; t.u += b.profit; if (b.res > 0) t.w++; else if (b.res < 0) t.l++; };
+    if (b.pick) tally(s.pick);
+    if (b.edge >= edgeMin) {
+      tally(s.value);
+      const d = byDate.get(r.date) || { Moneyline: 0, Spread: 0, Total: 0 };
+      d[b.market] += b.profit; byDate.set(r.date, d);
+    }
+  }
+  const cum = { Moneyline: 0, Spread: 0, Total: 0 };
+  const points = [...byDate.keys()].sort().map(d => {
+    for (const m of markets) cum[m] += byDate.get(d)[m];
+    return { date: d, ...cum };
+  });
+
+  const tile = (label, value, delta) => h('div', { class: 'tile' },
+    h('div', { class: 'label' }, label), h('div', { class: 'value' }, value), h('div', { class: 'delta' }, delta));
+  const units = u => h('span', { class: u >= 0 ? 'pos' : 'neg' }, signed(u) + 'u');
+  const rec = t => `${t.w}–${t.l}`;
+  const err = done.filter(r => r.home_score != null);
+  const mae = err.reduce((s, r) => s + Math.abs(r.home_score - r.away_score - r.margin), 0) / err.length;
+  root.append(h('div', { class: 'tiles' },
+    tile('Straight-up picks', `${wins}–${done.length - wins}`, `${pct(wins / done.length)} correct · avg margin miss ${mae.toFixed(1)} pts`),
+    tile('Against the spread', rec(S.Spread.pick), `${S.Spread.pick.w + S.Spread.pick.l ? pct(S.Spread.pick.w / (S.Spread.pick.w + S.Spread.pick.l)) : '—'} · model's side every game · 52.4% breaks even`),
+    tile('Over/under', rec(S.Total.pick), `${S.Total.pick.w + S.Total.pick.l ? pct(S.Total.pick.w / (S.Total.pick.w + S.Total.pick.l)) : '—'} · model's side every game`),
+  ));
+  root.append(h('div', { class: 'tiles' }, markets.map(m => {
+    const v = S[m].value;
+    return tile(`${m} value bets (edge ≥ ${pct(edgeMin, 0)})`, units(v.u), `${rec(v)}${v.n - v.w - v.l ? `–${v.n - v.w - v.l}` : ''} · ROI ${v.n ? pct(v.u / v.n) : '—'}`);
+  })));
+
+  root.append(h('h2', {}, `Cumulative profit from value bets, 1 unit per bet`));
+  root.append(profitChart(points, markets));
+  root.append(h('p', { class: 'meta' }, 'Under a few hundred bets, results are mostly luck.'));
+
+  root.append(closingSection(done));
+
+  root.append(h('h2', {}, 'Recent games'));
+  const recent = [...done].sort((a, b) => (b.date + b.start).localeCompare(a.date + a.start)).slice(0, 80);
+  root.append(h('div', { class: 'table-card' }, h('table', {},
+    h('thead', {}, h('tr', {}, ['Date', 'Matchup', 'Model line', 'Book line', 'Result', 'ATS', 'Total', 'ML'].map((x, i) =>
+      h('th', { class: i >= 2 ? 'num' : null }, x)))),
+    h('tbody', {}, recent.map(r => {
+      const b = gradedBets(r), pick = m => b.find(x => x.market === m && x.pick);
+      const mark = x => x ? h('td', { class: 'num ' + (x.res > 0 ? 'pos' : x.res < 0 ? 'neg' : '') }, x.res > 0 ? '✓' : x.res < 0 ? '✗' : 'push') : h('td', { class: 'num' }, '—');
+      const fav = r.margin >= 0 ? r.home : r.away;
+      return h('tr', {},
+        h('td', {}, r.date.slice(5), isBackfill(r) ? h('span', { class: 'badge', style: 'margin-left:6px', title: 'Backfilled: predicted after the fact from pre-game data' }, 'bf') : null),
+        h('td', {}, `${r.away} @ ${r.home}`),
+        h('td', { class: 'num' }, `${fav} ${fmtLine(-Math.round(Math.abs(r.margin) * 2) / 2)}`),
+        h('td', { class: 'num' }, r.home_spread != null ? `${r.home_spread <= 0 ? r.home : r.away} ${fmtLine(-Math.abs(r.home_spread))}` : '—'),
+        h('td', { class: 'num' }, `${r.away_score}–${r.home_score}${r.periods > 2 ? ' OT' : ''}`),
+        mark(pick('Spread')), mark(pick('Total')),
+        h('td', { class: 'num ' + (correct(r) ? 'pos' : 'neg') }, correct(r) ? '✓' : '✗'));
+    })))));
+}
+
+function profitChart(points, markets) {
+  const wrap = h('div', { class: 'chart-wrap' });
+  const colors = { Moneyline: 'var(--series-1)', Spread: 'var(--series-2)', Total: 'var(--series-3)' };
+  const lines = markets.map(m => ({ key: m, name: m, color: colors[m] }));
+  wrap.append(h('div', { class: 'legend' }, lines.map(l => h('span', {}, h('i', { style: `background:${l.color}` }), l.name))));
+  if (points.length < 2) { wrap.append(h('p', { class: 'meta' }, 'Not enough betting days yet.')); return wrap; }
+  const W = 1000, H = 260, m = { l: 44, r: 12, t: 10, b: 24 };
+  const vals = points.flatMap(p => [...markets.map(k => p[k]), 0]);
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  const pad = (hi - lo) * 0.08 || 1; lo -= pad; hi += pad;
+  const x = i => m.l + (i / (points.length - 1)) * (W - m.l - m.r);
+  const y = v => m.t + (1 - (v - lo) / (hi - lo)) * (H - m.t - m.b);
+  const NS = 'http://www.w3.org/2000/svg';
+  const s = (tag, attrs) => { const el = document.createElementNS(NS, tag); for (const k in attrs) el.setAttribute(k, attrs[k]); return el; };
+  const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, width: '100%', role: 'img', 'aria-label': 'Cumulative profit by date' });
+  const step = niceStep((hi - lo) / 5);
+  for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) {
+    svg.append(s('line', { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), stroke: Math.abs(v) < 1e-9 ? 'var(--text-muted)' : 'var(--grid)', 'stroke-width': 1 }));
+    const t = s('text', { x: m.l - 6, y: y(v) + 4, 'text-anchor': 'end' }); t.textContent = (v > 0 ? '+' : '') + +v.toFixed(1); svg.append(t);
+  }
+  const every = Math.max(1, Math.ceil(points.length / 6));
+  points.forEach((p, i) => { if (i % every === 0 || i === points.length - 1) {
+    const t = s('text', { x: x(i), y: H - 6, 'text-anchor': i === 0 ? 'start' : i === points.length - 1 ? 'end' : 'middle' });
+    t.textContent = p.date.slice(5); svg.append(t); } });
+  for (const l of lines)
+    svg.append(s('path', { d: points.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p[l.key]).toFixed(1)}`).join(''),
+      fill: 'none', stroke: l.color, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+  const cross = s('line', { y1: m.t, y2: H - m.b, stroke: 'var(--text-muted)', 'stroke-width': 1, visibility: 'hidden' });
+  const dots = lines.map(l => { const c = s('circle', { r: 4, fill: l.color, stroke: 'var(--surface-1)', 'stroke-width': 2, visibility: 'hidden' }); svg.append(c); return c; });
+  svg.append(cross);
+  const tip = h('div', { class: 'tooltip' });
+  const hit = s('rect', { x: m.l, y: 0, width: W - m.l - m.r, height: H, fill: 'transparent' });
+  hit.addEventListener('pointermove', e => {
+    const r = svg.getBoundingClientRect();
+    const px = (e.clientX - r.left) / r.width * W;
+    const i = Math.max(0, Math.min(points.length - 1, Math.round((px - m.l) / (W - m.l - m.r) * (points.length - 1))));
+    const p = points[i];
+    cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i)); cross.setAttribute('visibility', 'visible');
+    lines.forEach((l, k) => { dots[k].setAttribute('cx', x(i)); dots[k].setAttribute('cy', y(p[l.key])); dots[k].setAttribute('visibility', 'visible'); });
+    tip.replaceChildren(h('div', { style: 'font-weight:600' }, p.date),
+      ...lines.map(l => h('div', {}, h('i', { style: `display:inline-block;width:10px;height:3px;background:${l.color};margin-right:6px;vertical-align:middle` }), `${l.name}: ${signed(p[l.key])}u`)));
+    tip.style.display = 'block';
+    const left = (x(i) / W) * r.width + 12;
+    tip.style.left = Math.min(left, r.width - tip.offsetWidth + 12) + 'px';
+    tip.style.top = '40px';
+  });
+  hit.addEventListener('pointerleave', () => { tip.style.display = 'none'; cross.setAttribute('visibility', 'hidden'); dots.forEach(d => d.setAttribute('visibility', 'hidden')); });
+  svg.append(hit);
+  wrap.append(svg, tip);
+  return wrap;
+}
+function niceStep(raw) {
+  const p = Math.pow(10, Math.floor(Math.log10(raw))); const f = raw / p;
+  return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p;
+}
+
+// ------------------------------------------------------------ Rankings view
+let RANK = null, rankQuery = '', rankSort = ['rank', 1];
+let rankConf = location.hash.startsWith('#rankings/') ? decodeURIComponent(location.hash.slice(10)) : store.get('rankConf', '');
+function renderRankings() {
+  const root = $('#view-rankings');
+  root.replaceChildren();
+  if (!RANK) { root.append(h('div', { class: 'empty' }, 'Loading…')); return; }
+  const confs = RANK.conferences || [];
+  if (rankConf && !confs.some(c => c.conf === rankConf)) rankConf = '';
+  const pick = c => { rankConf = c; store.set('rankConf', c); rankSort = ['rank', 1];
+    history.replaceState(null, '', c ? '#rankings/' + encodeURIComponent(c) : '#rankings'); renderRankings(); };
+  // Conference tabs, strongest conference first
+  root.append(h('div', { class: 'conf-tabs', role: 'tablist', 'aria-label': 'Conference' },
+    h('button', { role: 'tab', 'aria-selected': String(!rankConf), onclick: () => pick('') }, 'All Division I'),
+    confs.map(c => h('button', { role: 'tab', 'aria-selected': String(rankConf === c.conf), title: `Average net rating ${signed(c.avg_net, 1)}`,
+      onclick: () => pick(c.conf) }, c.conf))));
+
+  const conf = confs.find(c => c.conf === rankConf);
+  if (conf) {
+    const pos = confs.indexOf(conf) + 1;
+    root.append(h('div', { class: 'conf-head' }, h('h2', {}, conf.conf),
+      h('span', { class: 'meta', style: 'margin:0' }, `${conf.teams} teams · average net ${signed(conf.avg_net, 1)} · #${pos} of ${confs.length} conferences`)));
+  } else {
+    const search = h('input', { type: 'search', placeholder: 'Find a team', value: rankQuery, 'aria-label': 'Find a team',
+      oninput: e => { rankQuery = e.target.value; draw(); } });
+    root.append(h('div', { class: 'filters' }, search));
+  }
+  const box = h('div', { class: 'table-card' });
+  root.append(box);
+  root.append(h('p', { class: 'meta', style: 'margin-top:10px' }, `Ratings through ${RANK.data_through || '—'}. `,
+    'Off and Def are points scored and allowed per 100 possessions against an average Division I team on a neutral floor; ',
+    'Net is their difference; Tempo is possessions per 40 minutes. Early in the season they lean on last season’s ratings.'));
+
+  const cols = conf
+    ? [['conf_rank', '#'], ['team', 'Team'], ['conf_record', 'Conf'], ['record', 'Overall'], ['rank', 'Nat. rank'], ['net', 'Net'], ['adj_o', 'Off'], ['adj_d', 'Def'], ['adj_t', 'Tempo']]
+    : [['rank', 'Rank'], ['team', 'Team'], ['conf', 'Conf'], ['record', 'Record'], ['net', 'Net'], ['adj_o', 'Off'], ['adj_d', 'Def'], ['adj_t', 'Tempo']];
+  const ascending = new Set(['rank', 'conf_rank', 'team', 'conf', 'adj_d']);
+  const textCols = new Set(['team', 'conf']);
+  function draw() {
+    const q = rankQuery.trim().toLowerCase();
+    let rows = RANK.teams.filter(t => conf ? t.conf === conf.conf : (!q || t.team.toLowerCase().includes(q) || (t.abbr || '').toLowerCase().includes(q)));
+    rows.sort((a, b) => a.rank - b.rank).forEach((t, i) => t.conf_rank = i + 1);
+    let [k, dir] = rankSort;
+    if (conf && k === 'rank') k = 'conf_rank';
+    const val = t => k.endsWith('record') ? (t[k] ? Number(t[k].split('-')[0]) - Number(t[k].split('-')[1]) : -99) : t[k];
+    rows = rows.sort((a, b) => { const x = val(a), y = val(b); return (x < y ? -1 : x > y ? 1 : 0) * dir; });
+    const cell = (t, c) => {
+      if (c === 'net') return h('td', { class: 'num ' + (t.net >= 0 ? 'pos' : 'neg') }, signed(t.net, 1));
+      if (c === 'team') return h('td', {}, t.team);
+      if (c === 'conf') return h('td', {}, t.conf ? h('a', { href: '#rankings/' + encodeURIComponent(t.conf), onclick: e => { e.preventDefault(); pick(t.conf); } }, t.conf) : '—');
+      if (['adj_o', 'adj_d', 'adj_t'].includes(c)) return h('td', { class: 'num' }, t[c].toFixed(1));
+      return h('td', { class: c === 'rank' && !conf || c === 'conf_rank' ? null : 'num' }, t[c] ?? '—');
+    };
+    box.replaceChildren(h('table', {},
+      h('thead', {}, h('tr', {}, cols.map(([c, label], i) => h('th', { class: (i > 1 && !textCols.has(c) ? 'num ' : '') + 'sortable', onclick: () => {
+        rankSort = [c, rankSort[0] === c ? -rankSort[1] : (ascending.has(c) ? 1 : -1)]; draw(); } },
+        label + (rankSort[0] === c ? (rankSort[1] > 0 ? ' ▲' : ' ▼') : ''))))),
+      h('tbody', {}, rows.map(t => h('tr', {}, cols.map(([c]) => cell(t, c)))))));
+  }
+  draw();
+}
+
+// ------------------------------------------------------------ wiring
+const VIEWS = ['today', 'results', 'rankings'];
+function show(view) {
+  for (const b of document.querySelectorAll('nav button')) b.setAttribute('aria-selected', b.dataset.view === view);
+  for (const v of VIEWS) $('#view-' + v).hidden = v !== view;
+  if (view === 'rankings' && rankConf) history.replaceState(null, '', '#rankings/' + encodeURIComponent(rankConf));
+  else history.replaceState(null, '', view === 'today' ? location.pathname : '#' + view);
+}
+document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => show(b.dataset.view)));
+const edgeSel = $('#edge-min');
+edgeSel.value = String(edgeMin);
+edgeSel.addEventListener('change', () => { edgeMin = Number(edgeSel.value); store.set('edgeMin', edgeMin); renderToday(); renderResults(); });
+{ const v = location.hash.slice(1).split('/')[0]; if (VIEWS.includes(v)) show(v); }
+
+const bust = '?t=' + Date.now();
+renderToday(); renderResults(); renderRankings();
+fetch('data/today.json' + bust).then(r => r.json()).then(d => { TODAY = d; renderToday(); pollLive(); })
+  .catch(() => { $('#view-today').replaceChildren(h('div', { class: 'empty' }, 'Could not load today’s predictions.')); });
+fetch('data/history.json' + bust).then(r => r.json()).then(d => { HIST = d; renderResults(); })
+  .catch(() => { $('#view-results').replaceChildren(h('div', { class: 'empty' }, 'Could not load history.')); });
+fetch('data/rankings.json' + bust).then(r => r.json()).then(d => { RANK = d; renderRankings(); })
+  .catch(() => { $('#view-rankings').replaceChildren(h('div', { class: 'empty' }, 'Could not load rankings.')); });
+
+// Live scores every 30 seconds while games are on (paused while the tab is hidden)
+setInterval(pollLive, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) pollLive(); });
+</script>
+</body>
+</html>
