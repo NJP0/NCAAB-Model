@@ -228,16 +228,19 @@ function renderToday() {
   const ssel = h('select', { onchange: e => { sortBy = e.target.value; store.set('sortBy', sortBy); renderToday(); } },
     [['time', 'Tip-off time'], ['edge', 'Biggest edge'], ['rank', 'Best matchup']].map(([v, t]) => {
       const o = h('option', { value: v }, t); if (v === sortBy) o.selected = true; return o; }));
-  const t25box = h('input', { type: 'checkbox', onchange: e => { top25 = e.target.checked; store.set('top25', top25); renderToday(); } });
-  t25box.checked = top25;
-  const t25 = h('label', { class: 'ctl' }, t25box, 'Top 25 only');
+  const isRanked = g => g.home.ap_rank != null || g.away.ap_rank != null;
+  const n25 = TODAY.games.filter(isRanked).length;
+  const tab = (on, label) => h('button', { role: 'tab', 'aria-selected': String(top25 === on),
+    onclick: () => { top25 = on; store.set('top25', top25); renderToday(); } }, label);
+  root.append(h('div', { class: 'conf-tabs', role: 'tablist', 'aria-label': 'Games' },
+    tab(false, `All games (${TODAY.games.length})`), tab(true, `Top 25 (${n25})`)));
   const confNames = [...new Set(TODAY.games.flatMap(g => [g.home.conf, g.away.conf]).filter(Boolean))].sort();
   if (todayConf && !confNames.includes(todayConf)) todayConf = '';
   const csel = h('select', { onchange: e => { todayConf = e.target.value; store.set('todayConf', todayConf); renderToday(); } },
     h('option', { value: '' }, 'All conferences'),
     confNames.map(c => { const o = h('option', { value: c }, c); if (c === todayConf) o.selected = true; return o; }));
   root.append(h('div', { class: 'filters' }, h('label', { class: 'ctl' }, 'Show', fsel), h('label', { class: 'ctl' }, 'Conference', csel),
-    h('label', { class: 'ctl' }, 'Sort by', ssel), t25));
+    h('label', { class: 'ctl' }, 'Sort by', ssel)));
   root.append(h('div', { class: 'tally', id: 'ml-tally' }));
   drawTally();
 
