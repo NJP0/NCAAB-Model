@@ -163,7 +163,7 @@ const fmtLine = x => x == null ? '—' : x === 0 ? 'PK' : (x > 0 ? '+' : '') + x
 const fmtOdds = o => o == null ? '—' : (o > 0 ? '+' + o : String(o));
 const implied = o => o < 0 ? -o / (-o + 100) : 100 / (o + 100);
 const payout = o => o < 0 ? 100 / -o : o / 100;
-const toAmerican = p => p >= 0.5 ? Math.round(-100 * p / (1 - p)) : Math.round(100 * (1 - p) / p);
+const toAmerican = p => p >= 0.5 ? Math.max(-10000, Math.round(-100 * p / (1 - p))) : Math.min(10000, Math.round(100 * (1 - p) / p));
 const num = x => x == null || x === '' ? null : Number(x);
 const store = {
   get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
@@ -207,6 +207,7 @@ let TODAY = null;
 let filter = store.get('filter', 'odds');
 let sortBy = store.get('sortBy', 'time');
 let todayConf = store.get('todayConf', '');
+let top25 = store.get('top25', false);
 
 function renderToday() {
   const root = $('#view-today');
@@ -227,13 +228,16 @@ function renderToday() {
   const ssel = h('select', { onchange: e => { sortBy = e.target.value; store.set('sortBy', sortBy); renderToday(); } },
     [['time', 'Tip-off time'], ['edge', 'Biggest edge'], ['rank', 'Best matchup']].map(([v, t]) => {
       const o = h('option', { value: v }, t); if (v === sortBy) o.selected = true; return o; }));
+  const t25box = h('input', { type: 'checkbox', onchange: e => { top25 = e.target.checked; store.set('top25', top25); renderToday(); } });
+  t25box.checked = top25;
+  const t25 = h('label', { class: 'ctl' }, t25box, 'Top 25 only');
   const confNames = [...new Set(TODAY.games.flatMap(g => [g.home.conf, g.away.conf]).filter(Boolean))].sort();
   if (todayConf && !confNames.includes(todayConf)) todayConf = '';
   const csel = h('select', { onchange: e => { todayConf = e.target.value; store.set('todayConf', todayConf); renderToday(); } },
     h('option', { value: '' }, 'All conferences'),
     confNames.map(c => { const o = h('option', { value: c }, c); if (c === todayConf) o.selected = true; return o; }));
   root.append(h('div', { class: 'filters' }, h('label', { class: 'ctl' }, 'Show', fsel), h('label', { class: 'ctl' }, 'Conference', csel),
-    h('label', { class: 'ctl' }, 'Sort by', ssel)));
+    h('label', { class: 'ctl' }, 'Sort by', ssel), t25));
   root.append(h('div', { class: 'tally', id: 'ml-tally' }));
   drawTally();
 
@@ -242,12 +246,14 @@ function renderToday() {
   if (filter === 'odds') games = games.filter(x => x.g.odds);
   if (filter === 'value') games = games.filter(x => x.b.best >= edgeMin);
   if (filter === 'live') games = games.filter(x => gameState(x.g) === 'in');
+  const ranked = g => g.home.ap_rank != null || g.away.ap_rank != null;
+  if (top25) games = games.filter(x => ranked(x.g));
   if (todayConf) games = games.filter(x => x.g.home.conf === todayConf || x.g.away.conf === todayConf);
   const key = { time: x => x.g.start_utc, edge: x => -(x.b.best ?? -1),
                 rank: x => (x.g.home.rank ?? 400) + (x.g.away.rank ?? 400) };
   const phase = x => ({ in: 0, pre: 1, post: 2 })[gameState(x.g)] ?? 1;
   games.sort((a, b) => { if (phase(a) !== phase(b)) return phase(a) - phase(b); const ka = key[sortBy](a), kb = key[sortBy](b); return ka < kb ? -1 : ka > kb ? 1 : a.g.start_utc.localeCompare(b.g.start_utc); });
-  if (!games.length) { root.append(h('div', { class: 'empty' }, filter === 'value' ? 'No value bets at this edge.' : filter === 'live' ? 'No games in progress right now.' : 'No games with odds yet. Choose "All games" to see every projection.')); return; }
+  if (!games.length) { root.append(h('div', { class: 'empty' }, filter === 'value' ? 'No value bets at this edge.' : filter === 'live' ? 'No games in progress right now.' : top25 && TODAY.games.some(ranked) ? 'No Top 25 games match these filters.' : top25 ? 'No Top 25 teams play today.' : 'No games with odds yet. Choose "All games" to see every projection.')); return; }
   const grid = h('div', { class: 'grid' });
   for (const { g } of games) grid.append(gameCard(g));
   root.append(grid);
@@ -307,13 +313,13 @@ function drawTally() {
   }
   if (!n) { el.style.display = 'none'; return; }
   el.style.display = '';
-  el.replaceChildren(
+  el.replaceChildren(...[
     h('span', {}, 'Model ML picks today (1u each): '),
     h('span', {}, h('b', { class: u > 0 ? 'pos' : u < 0 ? 'neg' : '' }, (w + l ? signed(u) : '0.00') + 'u')),
     h('span', {}, h('b', {}, `${w}–${l}`), ' record'),
     live ? h('span', {}, h('b', {}, live), ' live') : null,
     pend ? h('span', {}, h('b', {}, pend), ' not started') : null,
-    h('span', { class: 'meta', style: 'margin:0' }, `${n} games with a moneyline · settles as games go final`));
+    h('span', { class: 'meta', style: 'margin:0' }, `${n} games with a moneyline · settles as games go final`)].filter(Boolean));
 }
 
 // ------------------------------------------------------------ live scores (ESPN, polled from the browser)

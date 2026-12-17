@@ -32,7 +32,7 @@ If newer commits on `main` conflict with a run's output, the run fails with a re
   and the model's own spread and total next to the book's. Every bet (both moneylines, both
   spreads, over and under) shows its model probability, break-even probability, edge and EV
   per $1. Bets at or above your edge threshold are highlighted. Filter by games with odds,
-  value bets only, or **conference**, and sort by tip-off, biggest edge or best matchup.
+  value bets only, live games, **Top 25 only** (a game with at least one ranked team) or **conference**, and sort by tip-off, biggest edge or best matchup.
   **Live scores:** the page polls ESPN every 20 seconds while games are on. Each card's big
   numbers become the live (then final) score with the projection underneath, plus the clock, a
   LIVE tag and a live win chance. Games in progress sort to the top, and **Show: Live now**
