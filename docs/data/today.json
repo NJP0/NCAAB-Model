@@ -1,6 +1,6 @@
 {
  "date": "2026-12-17",
- "generated_at": "2026-12-17T22:30:48+00:00",
+ "generated_at": "2026-12-17T23:40:56+00:00",
  "model_version": "v1-eff",
  "data_through": "2026-12-16",
  "hca": 2.105,
@@ -8,13 +8,13 @@
   {
    "id": "401922513",
    "start_utc": "2026-12-17T23:00Z",
-   "state": "pre",
-   "status": "12/17 - 6:00 PM EST",
+   "state": "in",
+   "status": "3:44 - 1st",
    "neutral": 0,
    "conf_game": 1,
    "note": null,
-   "home_score": 0.0,
-   "away_score": 0.0,
+   "home_score": 29.0,
+   "away_score": 27.0,
    "home": {
     "id": "93",
     "name": "Murray State Racers",
@@ -64,25 +64,7 @@
     "home_rated": true,
     "away_rated": true
    },
-   "odds": {
-    "book": "DraftKings",
-    "home_ml": -426.0,
-    "away_ml": 334.0,
-    "home_spread": -8.5,
-    "home_spread_odds": -114.0,
-    "away_spread_odds": -106.0,
-    "total": 153.5,
-    "over_odds": -107.0,
-    "under_odds": -113.0,
-    "open_home_ml": -462.0,
-    "open_away_ml": 360.0,
-    "open_home_spread": -9.5,
-    "open_home_spread_odds": -109.0,
-    "open_away_spread_odds": -111.0,
-    "open_total": 149.5,
-    "open_over_odds": -110.0,
-    "open_under_odds": -109.0
-   }
+   "odds": null
   },
   {
    "id": "401920927",
@@ -144,19 +126,19 @@
     "away_rated": true
    },
    "odds": {
-    "book": "DraftKings",
+    "book": "Draft Kings",
     "home_ml": null,
     "away_ml": null,
-    "home_spread": -35.5,
-    "home_spread_odds": -106.0,
-    "away_spread_odds": -114.0,
+    "home_spread": -34.5,
+    "home_spread_odds": null,
+    "away_spread_odds": -109.0,
     "total": 143.5,
-    "over_odds": -112.0,
-    "under_odds": -108.0,
+    "over_odds": -106.0,
+    "under_odds": -114.0,
     "open_home_ml": null,
     "open_away_ml": 7300.0,
     "open_home_spread": -33.5,
-    "open_home_spread_odds": -105.0,
+    "open_home_spread_odds": null,
     "open_away_spread_odds": -115.0,
     "open_total": 145.5,
     "open_over_odds": -108.0,
@@ -223,15 +205,15 @@
     "away_rated": true
    },
    "odds": {
-    "book": "DraftKings",
+    "book": "Draft Kings",
     "home_ml": null,
     "away_ml": null,
-    "home_spread": -44.5,
-    "home_spread_odds": -109.0,
-    "away_spread_odds": -111.0,
+    "home_spread": -43.5,
+    "home_spread_odds": -116.0,
+    "away_spread_odds": -104.0,
     "total": 164.5,
-    "over_odds": -111.0,
-    "under_odds": -109.0,
+    "over_odds": -115.0,
+    "under_odds": -105.0,
     "open_home_ml": null,
     "open_away_ml": 10000.0,
     "open_home_spread": -41.5,
@@ -302,7 +284,7 @@
     "away_rated": true
    },
    "odds": {
-    "book": "DraftKings",
+    "book": "Draft Kings",
     "home_ml": -5200.0,
     "away_ml": 2200.0,
     "home_spread": -20.5,
@@ -381,14 +363,14 @@
     "away_rated": true
    },
    "odds": {
-    "book": "DraftKings",
+    "book": "Draft Kings",
     "home_ml": -148.0,
     "away_ml": 123.0,
     "home_spread": -2.5,
     "home_spread_odds": -106.0,
     "away_spread_odds": -114.0,
-    "total": 136.5,
-    "over_odds": -109.0,
+    "total": 135.5,
+    "over_odds": -110.0,
     "under_odds": -110.0,
     "open_home_ml": -169.0,
     "open_away_ml": 140.0,
@@ -460,7 +442,7 @@
     "away_rated": true
    },
    "odds": {
-    "book": "DraftKings",
+    "book": "Draft Kings",
     "home_ml": -221.0,
     "away_ml": 181.0,
     "home_spread": -5.5,
@@ -539,15 +521,15 @@
     "away_rated": true
    },
    "odds": {
-    "book": "DraftKings",
+    "book": "Draft Kings",
     "home_ml": null,
     "away_ml": null,
     "home_spread": -35.5,
     "home_spread_odds": -108.0,
     "away_spread_odds": -112.0,
     "total": 147.5,
-    "over_odds": -109.0,
-    "under_odds": -111.0,
+    "over_odds": -105.0,
+    "under_odds": -115.0,
     "open_home_ml": null,
     "open_away_ml": 7800.0,
     "open_home_spread": -34.5,
@@ -618,15 +600,15 @@
     "away_rated": true
    },
    "odds": {
-    "book": "DraftKings",
+    "book": "Draft Kings",
     "home_ml": -105.0,
     "away_ml": -115.0,
     "home_spread": 1.5,
     "home_spread_odds": -120.0,
     "away_spread_odds": -101.0,
-    "total": 149.5,
-    "over_odds": -107.0,
-    "under_odds": -113.0,
+    "total": 151.5,
+    "over_odds": -109.0,
+    "under_odds": -111.0,
     "open_home_ml": -126.0,
     "open_away_ml": 104.0,
     "open_home_spread": -1.5,
@@ -697,7 +679,7 @@
     "away_rated": true
    },
    "odds": {
-    "book": "DraftKings",
+    "book": "Draft Kings",
     "home_ml": -295.0,
     "away_ml": 238.0,
     "home_spread": -6.5,
@@ -776,15 +758,15 @@
     "away_rated": true
    },
    "odds": {
-    "book": "DraftKings",
+    "book": "Draft Kings",
     "home_ml": -458.0,
     "away_ml": 357.0,
-    "home_spread": -8.5,
-    "home_spread_odds": -115.0,
-    "away_spread_odds": -105.0,
+    "home_spread": -9.5,
+    "home_spread_odds": -103.0,
+    "away_spread_odds": -117.0,
     "total": 143.5,
-    "over_odds": -105.0,
-    "under_odds": -116.0,
+    "over_odds": -109.0,
+    "under_odds": -111.0,
     "open_home_ml": -442.0,
     "open_away_ml": 346.0,
     "open_home_spread": -8.5,
@@ -855,7 +837,7 @@
     "away_rated": true
    },
    "odds": {
-    "book": "DraftKings",
+    "book": "Draft Kings",
     "home_ml": -8000.0,
     "away_ml": 2800.0,
     "home_spread": -24.5,
@@ -934,7 +916,7 @@
     "away_rated": true
    },
    "odds": {
-    "book": "DraftKings",
+    "book": "Draft Kings",
     "home_ml": -226.0,
     "away_ml": 185.0,
     "home_spread": -5.5,
@@ -1013,7 +995,7 @@
     "away_rated": true
    },
    "odds": {
-    "book": "DraftKings",
+    "book": "Draft Kings",
     "home_ml": -10000.0,
     "away_ml": 3400.0,
     "home_spread": -24.5,
@@ -1092,15 +1074,15 @@
     "away_rated": true
    },
    "odds": {
-    "book": "DraftKings",
+    "book": "Draft Kings",
     "home_ml": -4500.0,
     "away_ml": 2000.0,
     "home_spread": -22.5,
     "home_spread_odds": -109.0,
     "away_spread_odds": -111.0,
-    "total": 158.5,
-    "over_odds": -107.0,
-    "under_odds": -113.0,
+    "total": 157.5,
+    "over_odds": -105.0,
+    "under_odds": -115.0,
     "open_home_ml": -6200.0,
     "open_away_ml": 2400.0,
     "open_home_spread": -23.5,
