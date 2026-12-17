@@ -11,8 +11,22 @@ import sys
 import pandas as pd
 
 from . import pipeline as P
-from . import store
+from . import espn, store
 from .engine import Engine
+
+
+def ap_ranks(day):
+    """AP Top 25 rank of each side at the time of each game that day: game id -> (home, away)."""
+    try:
+        sb = espn.scoreboard(day.replace('-', ''))
+    except Exception as e:
+        print(f'{day}: no AP ranks ({e!r})')
+        return {}
+    out = {}
+    for e in sb.get('events', []):
+        r = {x['homeAway']: (x.get('curatedRank') or {}).get('current') for x in e['competitions'][0]['competitors']}
+        out[str(e['id'])] = tuple(None if r.get(k) in (None, 99) else r[k] for k in ('home', 'away'))
+    return out
 
 
 def run(start, end):
@@ -26,7 +40,9 @@ def run(start, end):
         if len(todays):
             eng = Engine(day, games, players)
             rows = []
+            ap = ap_ranks(day)
             for ev in todays.to_dict(orient='records'):
+                ev['home_ap'], ev['away_ap'] = ap.get(ev['game_id'], (None, None))
                 if (log['game_id'] == ev['game_id']).any() and \
                         (log.loc[log['game_id'] == ev['game_id'], 'source'] == 'live').any():
                     continue     # never overwrite a live prediction

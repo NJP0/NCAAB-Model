@@ -29,6 +29,8 @@ SOURCE = 'live'
 
 LOG_COLS = [
     'date', 'game_id', 'start', 'home', 'away', 'home_id', 'away_id', 'neutral',
+    # AP Top 25 rank at tip-off (blank = unranked)
+    'home_ap', 'away_ap',
     # Projection
     'home_pts', 'away_pts', 'margin', 'total_proj', 'margin_sd', 'total_sd',
     # spreads of the curves used against the book's spread and total (wider: the line knows a lot)
@@ -131,7 +133,7 @@ def log_row(day, ev, p, probs, line, source=SOURCE):
     line = line or {}
     r = {'date': day, 'game_id': ev['game_id'], 'start': ev['start'],
          'home': ev['home_short'], 'away': ev['away_short'], 'home_id': ev['home_id'], 'away_id': ev['away_id'],
-         'neutral': ev['neutral'],
+         'neutral': ev['neutral'], 'home_ap': ev.get('home_ap'), 'away_ap': ev.get('away_ap'),
          'home_pts': round(p['home_pts'], 1), 'away_pts': round(p['away_pts'], 1),
          'margin': round(p['margin'], 2), 'total_proj': round(p['total'], 1),
          'margin_sd': round(p['margin_sd'], 2), 'total_sd': round(p['total_sd'], 2),

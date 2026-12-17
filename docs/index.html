@@ -546,6 +546,8 @@ function closingSection(done) {
   return wrap;
 }
 
+const apName = (r, s) => (num(r[s + '_ap']) != null ? `#${num(r[s + '_ap'])} ` : '') + r[s];
+
 function renderResults() {
   const root = $('#view-results');
   root.replaceChildren();
@@ -610,6 +612,8 @@ function renderResults() {
     return tile(`${m} value bets (edge ≥ ${pct(edgeMin, 0)})`, units(v.u), `${rec(v)}${v.n - v.w - v.l ? `–${v.n - v.w - v.l}` : ''} · ROI ${v.n ? pct(v.u / v.n) : '—'}`);
   })));
 
+  root.append(top25Section(done));
+
   root.append(h('h2', {}, `Cumulative profit, 1 unit per bet`));
   root.append(profitChart(points, keys));
   root.append(h('p', { class: 'meta', style: 'margin-top:6px' }, `Moneyline, Spread and Total lines are value bets (edge ≥ ${pct(edgeMin, 0)}). ML picks = the model's moneyline side in every game with a price.`));
@@ -628,13 +632,52 @@ function renderResults() {
       const fav = r.margin >= 0 ? r.home : r.away;
       return h('tr', {},
         h('td', {}, r.date.slice(5), isBackfill(r) ? h('span', { class: 'badge', style: 'margin-left:6px', title: 'Backfilled: predicted after the fact from pre-game data' }, 'bf') : null),
-        h('td', {}, `${r.away} @ ${r.home}`),
+        h('td', {}, `${apName(r, 'away')} @ ${apName(r, 'home')}`),
         h('td', { class: 'num' }, `${fav} ${fmtLine(-Math.round(Math.abs(r.margin) * 2) / 2)}`),
         h('td', { class: 'num' }, r.home_spread != null ? `${r.home_spread <= 0 ? r.home : r.away} ${fmtLine(-Math.abs(r.home_spread))}` : '—'),
         h('td', { class: 'num' }, `${r.away_score}–${r.home_score}${r.periods > 2 ? ' OT' : ''}`),
         mark(pick('Spread')), mark(pick('Total')),
         h('td', { class: 'num ' + (correct(r) ? 'pos' : 'neg') }, correct(r) ? '✓' : '✗'));
     })))));
+}
+
+// Record in games involving AP Top 25 teams (ranks as of tip-off)
+function top25Section(done) {
+  const ap = (r, s) => num(r[s + '_ap']);
+  const groups = [
+    ['Ranked vs. ranked', r => ap(r, 'home') != null && ap(r, 'away') != null],
+    ['Ranked vs. unranked', r => (ap(r, 'home') != null) !== (ap(r, 'away') != null)],
+    ['Any Top 25 team', r => ap(r, 'home') != null || ap(r, 'away') != null],
+  ];
+  const wrap = h('div', {});
+  wrap.append(h('h2', {}, 'Top 25 games'));
+  const rows = groups.map(([name, f]) => {
+    const g = done.filter(f);
+    const t = { n: g.length, su: 0, mw: 0, ml: 0, mu: 0, aw: 0, al: 0, ap: 0, au: 0 };
+    for (const r of g) {
+      if ((r.home_win_prob > 0.5) === (r.home_won == 1)) t.su++;
+      for (const b of gradedBets(r)) if (b.pick) {
+        if (b.market === 'Moneyline') { b.res > 0 ? t.mw++ : t.ml++; t.mu += b.profit; }
+        if (b.market === 'Spread') { b.res > 0 ? t.aw++ : b.res < 0 ? t.al++ : t.ap++; t.au += b.profit; }
+      }
+    }
+    return { name, ...t };
+  });
+  if (!rows[2].n) { wrap.append(h('p', { class: 'meta' }, 'No settled games with a ranked team yet.')); return wrap; }
+  const u = x => h('td', { class: 'num ' + (x >= 0 ? 'pos' : 'neg') }, signed(x) + 'u');
+  const share = (w, l) => w + l ? pct(w / (w + l)) : '—';
+  wrap.append(h('div', { class: 'table-card' }, h('table', {},
+    h('thead', {}, h('tr', {}, ['Games', 'Played', 'Straight-up', 'ML picks', 'ML units', 'ML ROI', 'ATS picks', 'ATS %', 'ATS units']
+      .map((x, i) => h('th', { class: i ? 'num' : null }, x)))),
+    h('tbody', {}, rows.map(t => h('tr', {},
+      h('td', {}, t.name), h('td', { class: 'num' }, t.n),
+      h('td', { class: 'num' }, `${t.su}–${t.n - t.su} (${t.n ? pct(t.su / t.n) : '—'})`),
+      h('td', { class: 'num' }, `${t.mw}–${t.ml}`), u(t.mu), h('td', { class: 'num' }, t.mw + t.ml ? pct(t.mu / (t.mw + t.ml)) : '—'),
+      h('td', { class: 'num' }, `${t.aw}–${t.al}${t.ap ? '–' + t.ap : ''}`), h('td', { class: 'num' }, share(t.aw, t.al)), u(t.au)))))));
+  wrap.append(h('p', { class: 'meta', style: 'margin-top:6px' },
+    'AP rank as of tip-off. ML and ATS picks are the model\'s side in every game, 1 unit each at the posted price; ',
+    'ML counts only games with a moneyline (very lopsided games often have none). 52.4% against the spread breaks even at −110.'));
+  return wrap;
 }
 
 function profitChart(points, markets) {
