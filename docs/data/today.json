@@ -1,6 +1,6 @@
 {
  "date": "2026-12-28",
- "generated_at": "2026-12-29T04:37:02+00:00",
+ "generated_at": "2026-12-29T04:56:38+00:00",
  "model_version": "v1-eff",
  "data_through": "2026-12-27",
  "hca": 2.137,
@@ -9,12 +9,12 @@
    "id": "401924726",
    "start_utc": "2026-12-29T03:00Z",
    "state": "in",
-   "status": "6:37 - 2nd",
+   "status": "0:55 - 2nd",
    "neutral": 0,
    "conf_game": 0,
    "note": null,
-   "home_score": 73.0,
-   "away_score": 47.0,
+   "home_score": 85.0,
+   "away_score": 61.0,
    "home": {
     "id": "264",
     "name": "Washington Huskies",
