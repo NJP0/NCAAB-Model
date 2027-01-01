@@ -1,6 +1,6 @@
 {
  "date": "2027-01-01",
- "generated_at": "2027-01-01T08:30:59+00:00",
+ "generated_at": "2027-01-01T10:51:45+00:00",
  "model_version": "v1-eff",
  "data_through": "2026-12-31",
  "hca": 2.061,
@@ -65,7 +65,7 @@
     "away_rated": true
    },
    "odds": {
-    "book": "DraftKings",
+    "book": "Draft Kings",
     "home_ml": -168.0,
     "away_ml": 138.0,
     "home_spread": -3.5,
@@ -144,7 +144,7 @@
     "away_rated": true
    },
    "odds": {
-    "book": "DraftKings",
+    "book": "Draft Kings",
     "home_ml": -197.0,
     "away_ml": 162.0,
     "home_spread": -4.5,
@@ -223,7 +223,7 @@
     "away_rated": true
    },
    "odds": {
-    "book": "DraftKings",
+    "book": "Draft Kings",
     "home_ml": 141.0,
     "away_ml": -171.0,
     "home_spread": 3.5,
@@ -302,15 +302,15 @@
     "away_rated": true
    },
    "odds": {
-    "book": "DraftKings",
+    "book": "Draft Kings",
     "home_ml": -116.0,
     "away_ml": -104.0,
     "home_spread": -1.5,
     "home_spread_odds": -105.0,
     "away_spread_odds": -115.0,
     "total": 144.5,
-    "over_odds": -111.0,
-    "under_odds": -109.0,
+    "over_odds": -107.0,
+    "under_odds": -113.0,
     "open_home_ml": -116.0,
     "open_away_ml": -104.0,
     "open_home_spread": -1.5,
@@ -381,15 +381,15 @@
     "away_rated": true
    },
    "odds": {
-    "book": "DraftKings",
+    "book": "Draft Kings",
     "home_ml": -223.0,
     "away_ml": 182.0,
     "home_spread": -5.5,
     "home_spread_odds": -112.0,
     "away_spread_odds": -108.0,
-    "total": 157.5,
-    "over_odds": -107.0,
-    "under_odds": -113.0,
+    "total": 156.5,
+    "over_odds": -113.0,
+    "under_odds": -107.0,
     "open_home_ml": -213.0,
     "open_away_ml": 175.0,
     "open_home_spread": -5.5,
@@ -460,7 +460,7 @@
     "away_rated": true
    },
    "odds": {
-    "book": "DraftKings",
+    "book": "Draft Kings",
     "home_ml": -790.0,
     "away_ml": 575.0,
     "home_spread": -12.5,
@@ -539,7 +539,7 @@
     "away_rated": true
    },
    "odds": {
-    "book": "DraftKings",
+    "book": "Draft Kings",
     "home_ml": -375.0,
     "away_ml": 297.0,
     "home_spread": -8.5,
@@ -618,7 +618,7 @@
     "away_rated": true
    },
    "odds": {
-    "book": "DraftKings",
+    "book": "Draft Kings",
     "home_ml": -131.0,
     "away_ml": 109.0,
     "home_spread": -1.5,
@@ -697,7 +697,7 @@
     "away_rated": true
    },
    "odds": {
-    "book": "DraftKings",
+    "book": "Draft Kings",
     "home_ml": -1820.0,
     "away_ml": 1120.0,
     "home_spread": -16.5,
@@ -776,19 +776,19 @@
     "away_rated": true
    },
    "odds": {
-    "book": "DraftKings",
-    "home_ml": -220.0,
-    "away_ml": 180.0,
-    "home_spread": -5.5,
-    "home_spread_odds": -111.0,
-    "away_spread_odds": -109.0,
-    "total": 163.5,
-    "over_odds": -108.0,
-    "under_odds": -112.0,
+    "book": "Draft Kings",
+    "home_ml": -170.0,
+    "away_ml": 141.0,
+    "home_spread": -2.5,
+    "home_spread_odds": null,
+    "away_spread_odds": -118.0,
+    "total": 161.5,
+    "over_odds": -112.0,
+    "under_odds": -108.0,
     "open_home_ml": -220.0,
     "open_away_ml": 180.0,
     "open_home_spread": -5.5,
-    "open_home_spread_odds": -111.0,
+    "open_home_spread_odds": null,
     "open_away_spread_odds": -109.0,
     "open_total": 165.5,
     "open_over_odds": -110.0,
@@ -855,7 +855,7 @@
     "away_rated": true
    },
    "odds": {
-    "book": "DraftKings",
+    "book": "Draft Kings",
     "home_ml": -107.0,
     "away_ml": -113.0,
     "home_spread": 1.5,
@@ -934,7 +934,7 @@
     "away_rated": true
    },
    "odds": {
-    "book": "DraftKings",
+    "book": "Draft Kings",
     "home_ml": 366.0,
     "away_ml": -471.0,
     "home_spread": 9.5,
